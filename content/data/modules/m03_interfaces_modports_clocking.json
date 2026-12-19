@@ -1,0 +1,432 @@
+{
+  "id": "m03",
+  "num": "Module 3",
+  "slug": "interfaces_modports_clocking",
+  "title": "Interfaces, Modports, Clocking Blocks & Virtual Interfaces",
+  "track": "rtl",
+  "tier": "pro",
+  "exec_tag": "runnable-verilator",
+  "est_hours": 4.5,
+  "overview": "Architect modular SoC buses using parameterized SystemVerilog interfaces, directional modports, race-free clocking blocks, and virtual interfaces bridging static RTL to dynamic OOP testbenches.",
+  "paired_labs": [
+    "lab04_apb3_interface.sv",
+    "lab05_apb3_slave.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m03_l01",
+      "title": "3.1 Parameterized Bus Interfaces (AMBA APB3)",
+      "topic_focus": "Encapsulating SoC protocols",
+      "ieee_ref": "IEEE 1800-2023 \u00a725.3",
+      "verilog_vs_sv": {
+        "verilog_2001": "Connecting an APB3 master, interconnect, slave, and monitor meant copy-pasting 10+ port signals in every module.",
+        "systemverilog_2023": "A single `interface apb3_if #(ADDR_W, DATA_W)` encapsulates signals, protocol tasks, and SVA assertions in one reusable object."
+      },
+      "deep_theory": [
+        "SystemVerilog `interface` constructs act as intelligent communication channels between design blocks. By parameterizing `ADDR_W` and `DATA_W`, the exact same `apb3_if` connects 16-bit peripheral registers and 32-bit DMA controllers.",
+        "Interfaces can also house synthesizable helper functions or protocol assertions (`apb3_sva_checker`), ensuring every instance of the bus automatically carries its own verification checks."
+      ],
+      "worked_example": {
+        "code": "interface apb3_if #(\n  parameter int ADDR_W = 16,\n  parameter int DATA_W = 32\n) (\n  input logic pclk,\n  input logic preset_n\n);\n  logic              psel, penable, pwrite, pready, pslverr;\n  logic [ADDR_W-1:0] paddr;\n  logic [DATA_W-1:0] pwdata, prdata;\nendinterface",
+        "trace_notes": "A top-level SoC connects master and slave with a single port: `apb3_slave u_slv (.bus(apb_if.slave));`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Leaving `pclk` and `preset_n` unported inside an interface.",
+          "fix": "Pass `pclk` and `preset_n` into the interface port list.",
+          "why": "Clocking blocks and embedded SVA inside the interface need direct access to the bus clock and reset."
+        },
+        {
+          "bad": "Hardcoding `logic [31:0] paddr;` instead of `ADDR_W`.",
+          "fix": "Always parameterize bus widths with sensible defaults.",
+          "why": "Avoids duplicating interface definitions for 16-bit vs. 32-bit peripherals."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Can a SystemVerilog `interface` contain `always_comb` blocks or `assert property`?",
+          "a": "Yes\u2014interfaces can contain signals, modports, tasks/functions, clocking blocks, and embedded SVA checkers."
+        },
+        {
+          "q": "Can an interface be instantiated inside a class?",
+          "a": "No. Interfaces are static hardware constructs; classes connect to them via a `virtual interface` handle."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab04_apb3_interface.sv",
+        "task": "Add `logic [DATA_W/8-1:0] pstrb;` byte-strobe support to `apb3_if` and expose it in all three modports.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m03_l01_q1",
+          "question": "Why are `pclk` and `preset_n` typically passed as interface ports?",
+          "options": [
+            "So clocking blocks and embedded SVA inside the interface can reference them directly",
+            "Because interfaces cannot declare `logic` signals otherwise",
+            "To make interfaces dynamic heap objects",
+            "To disable synthesis"
+          ],
+          "answer_index": 0,
+          "explanation": "Passing clock and reset into the interface lets clocking blocks and SVA operate self-contained."
+        },
+        {
+          "id": "m03_l01_q2",
+          "question": "Can an interface be parameterized like a module?",
+          "options": [
+            "No, interfaces have fixed 32-bit widths",
+            "Yes, using `#(parameter int ADDR_W = 16, ...)`",
+            "Only inside UVM packages",
+            "Only when using `wire`"
+          ],
+          "answer_index": 1,
+          "explanation": "Parameterized interfaces reuse one bus definition across different bus widths."
+        },
+        {
+          "id": "m03_l01_q3",
+          "question": "Which statement about SystemVerilog interfaces is TRUE?",
+          "options": [
+            "Interfaces are allocated on the heap with `new()`",
+            "Interfaces cannot be synthesized",
+            "Interfaces are static constructs connected to OOP classes via `virtual interface`",
+            "Interfaces replace `always_ff`"
+          ],
+          "answer_index": 2,
+          "explanation": "Interfaces are static hierarchy objects; classes reference them through `virtual interface` handles."
+        }
+      ]
+    },
+    {
+      "id": "m03_l02",
+      "title": "3.2 Directional Modports (Master, Slave, Monitor)",
+      "topic_focus": "Compile-time direction safety",
+      "ieee_ref": "IEEE 1800-2023 \u00a725.5",
+      "verilog_vs_sv": {
+        "verilog_2001": "Without direction constraints, a typo in a testbench monitor could silently drive a DUT output wire to `X`.",
+        "systemverilog_2023": "`modport` defines role-specific `input`/`output` views so master, slave, and read-only monitor enforce direction at compile time."
+      },
+      "deep_theory": [
+        "Each module connected to an interface sees only the signals and directions exposed by its `modport`. A `master` drives `psel`/`penable`/`pwrite`/`paddr`/`pwdata` and reads `prdata`/`pready`/`pslverr`. A `slave` reverses those directions. Crucially, a `monitor` modport declares EVERY signal as `input`\u2014making accidental pin driving impossible.",
+        "Modports can be specified either in the module header (`module apb_slv (apb3_if.slave bus);` \u2014 preferred, self-documenting) or at instantiation (`apb_slv u0 (.bus(if0.slave));`)."
+      ],
+      "worked_example": {
+        "code": "modport master (\n  input  pclk, preset_n, prdata, pready, pslverr,\n  output psel, penable, pwrite, paddr, pwdata\n);\nmodport slave (\n  input  pclk, preset_n, psel, penable, pwrite, paddr, pwdata,\n  output prdata, pready, pslverr\n);\nmodport monitor (\n  input  pclk, preset_n, psel, penable, pwrite,\n         paddr, pwdata, prdata, pready, pslverr\n);",
+        "trace_notes": "If a monitor accidentally writes `bus.pready = 1'b1;`, Slang/Verilator rejects it immediately at compile time."
+      },
+      "pitfalls": [
+        {
+          "bad": "Declaring `output` signals inside `modport monitor`.",
+          "fix": "Every signal in `modport monitor` must be `input`.",
+          "why": "Monitors must be strictly passive observers."
+        },
+        {
+          "bad": "Forgetting to list `pclk`/`preset_n` in the modport when the module reads `bus.pclk`.",
+          "fix": "Include `input pclk, preset_n` in every modport that uses them.",
+          "why": "Signals omitted from a modport are inaccessible through that modport view."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What happens if a module accesses an interface signal that was NOT listed in its modport?",
+          "a": "Compile-time error\u2014modports restrict both visibility and direction."
+        },
+        {
+          "q": "Where is it better to specify the modport: module declaration or instantiation?",
+          "a": "In the module header (`apb3_if.slave bus`), so the module itself enforces its role everywhere it is instantiated."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab04_apb3_interface.sv",
+        "task": "Verify `master`, `slave`, and `monitor` modports in `lab04_apb3_interface.sv` and connect `lab05_apb3_slave.sv` using `apb3_if.slave`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m03_l02_q1",
+          "question": "What direction should all signals have inside `modport monitor`?",
+          "options": [
+            "`output`",
+            "`input`",
+            "`inout`",
+            "`ref`"
+          ],
+          "answer_index": 1,
+          "explanation": "Passive monitors must only read bus signals."
+        },
+        {
+          "id": "m03_l02_q2",
+          "question": "What happens if a slave module tries to drive `bus.psel` when connected via `apb3_if.slave`?",
+          "options": [
+            "It silently overrides the master",
+            "It resolves to `X`",
+            "Compile-time error because `psel` is an `input` in `slave` modport",
+            "Synthesis removes `psel`"
+          ],
+          "answer_index": 2,
+          "explanation": "Modports enforce directional legality at compile time."
+        },
+        {
+          "id": "m03_l02_q3",
+          "question": "Why is specifying `apb3_if.slave` in the module port list preferred?",
+          "options": [
+            "It reduces waveform file size",
+            "It eliminates the need for `pclk`",
+            "It automatically adds a clocking block",
+            "The module self-documents and enforces its required role at every instantiation"
+          ],
+          "answer_index": 3,
+          "explanation": "Header-level modports prevent callers from accidentally wiring a master to a slave port."
+        }
+      ]
+    },
+    {
+      "id": "m03_l03",
+      "title": "3.3 Clocking Blocks & Race-Free Sampling (#1step)",
+      "topic_focus": "Zero-race testbench synchronization",
+      "ieee_ref": "IEEE 1800-2023 \u00a714",
+      "verilog_vs_sv": {
+        "verilog_2001": "Testbenches driving on `@(posedge clk)` raced against DUT `always_ff @(posedge clk)` depending on simulator event ordering.",
+        "systemverilog_2023": "`clocking cb @(posedge pclk)` separates testbench sampling (`input #1step`) and driving (`output #1ns`) cleanly from DUT edges."
+      },
+      "deep_theory": [
+        "Without clocking blocks, if a testbench drives `psel = 1` on `@(posedge pclk)` and the DUT samples `psel` on `@(posedge pclk)`, both occur in the same Active region\u2014causing simulator-dependent race conditions! A clocking block fixes this: `default input #1step` samples DUT outputs in the **Preponed** region right before the clock edge, and `output #1ns` drives DUT inputs cleanly after the edge.",
+        "Always declare `` `timescale 1ns/1ps `` (or `timeunit 1ns;`) in scope whenever using explicit time skews like `#1ns`. Inside a testbench driver, synchronize with `@(vif.cb);` and drive via non-blocking `vif.cb.psel <= 1'b1;`."
+      ],
+      "worked_example": {
+        "code": "`timescale 1ns/1ps\nclocking cb @(posedge pclk);\n  default input #1step output #1ns;\n  output psel, penable, pwrite, paddr, pwdata;\n  input  prdata, pready, pslverr;\nendclocking",
+        "trace_notes": "Sampling `vif.cb.prdata` reads the stable pre-edge value; driving `vif.cb.psel <= 1'b1` takes effect 1ns after `posedge pclk`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Writing `output #1ns` without `` `timescale `` or `timeunit` in scope.",
+          "fix": "Always include `` `timescale 1ns/1ps `` at the top of the interface file.",
+          "why": "Missing timeunits trigger Slang/Verilator errors or inconsistent skew delays."
+        },
+        {
+          "bad": "Using blocking `=` to drive a clocking block output (`vif.cb.psel = 1;`).",
+          "fix": "Clocking block outputs MUST be driven with `<=` (`vif.cb.psel <= 1'b1;`).",
+          "why": "IEEE 1800 requires synchronous drive syntax `<=` for clocking block output clockvars."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What does `#1step` input skew mean in IEEE 1800-2023?",
+          "a": "It guarantees sampling in the Preponed region\u2014the stable value immediately before the active clock edge, before any Active/NBA DUT updates occur."
+        },
+        {
+          "q": "Can you synthesize a `clocking` block into hardware gates?",
+          "a": "No\u2014clocking blocks are strictly for testbench synchronization; RTL modules connect via normal `modport`s."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab04_apb3_interface.sv",
+        "task": "Add `clocking mon_cb @(posedge pclk); default input #1step; ... endclocking` for passive monitor sampling.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m03_l03_q1",
+          "question": "In which scheduling region does `input #1step` sample signals?",
+          "options": [
+            "NBA region",
+            "Reactive region",
+            "Preponed region (immediately before the clock edge)",
+            "Postponed region"
+          ],
+          "answer_index": 2,
+          "explanation": "`#1step` samples the stable pre-edge value in the Preponed region."
+        },
+        {
+          "id": "m03_l03_q2",
+          "question": "Which operator must be used to drive a clocking block output variable?",
+          "options": [
+            "`=` (blocking)",
+            "`assign`",
+            "`force`",
+            "`<=` (clocking drive)"
+          ],
+          "answer_index": 3,
+          "explanation": "IEEE 1800 mandates `<=` for driving clocking block output clockvars."
+        },
+        {
+          "id": "m03_l03_q3",
+          "question": "Are `clocking` blocks synthesizable into ASIC/FPGA hardware?",
+          "options": [
+            "No\u2014they are verification-only constructs for race-free testbenches",
+            "Yes\u2014they synthesize into PLL clock dividers",
+            "Yes\u2014they synthesize into 2-FF synchronizers",
+            "Only when `output #0` is used"
+          ],
+          "answer_index": 0,
+          "explanation": "Clocking blocks exist strictly for testbench timing synchronization."
+        }
+      ]
+    },
+    {
+      "id": "m03_l04",
+      "title": "3.4 Virtual Interfaces & Connecting Classes to RTL",
+      "topic_focus": "Bridging static RTL to dynamic OOP",
+      "ieee_ref": "IEEE 1800-2023 \u00a725.9",
+      "verilog_vs_sv": {
+        "verilog_2001": "Verilog testbenches were tied to static hierarchical paths (`tb.dut.u_core.psel`), making them impossible to reuse.",
+        "systemverilog_2023": "`virtual apb3_if vif` stores a pointer to a static interface instance inside a dynamic class, enabling reusable Drivers and Monitors."
+      },
+      "deep_theory": [
+        "Because SystemVerilog `class` objects are created dynamically at runtime on the heap while `interface` instances are created statically at elaboration time, a class cannot directly contain an `interface`. Instead, it holds a **`virtual interface` handle** (`virtual apb3_if #(16,32) vif;`).",
+        "In standalone OOP testbenches, pass `vif` into `new(vif)`. In UVM, store `vif` from `tb_top` into `uvm_config_db#(virtual apb3_if)::set(...)` and retrieve it inside `build_phase` via `uvm_config_db::get(...)`."
+      ],
+      "worked_example": {
+        "code": "class apb_driver;\n  virtual apb3_if #(16, 32) vif;\n  function new(virtual apb3_if #(16, 32) vif);\n    this.vif = vif;\n  endfunction\n  task drive_write(logic [15:0] a, logic [31:0] d);\n    @(vif.cb); vif.cb.psel <= 1'b1; vif.cb.penable <= 1'b0;\n    vif.cb.pwrite <= 1'b1; vif.cb.paddr <= a; vif.cb.pwdata <= d;\n    @(vif.cb); vif.cb.penable <= 1'b1;\n    do @(vif.cb); while (!vif.cb.pready);\n    vif.cb.psel <= 1'b0; vif.cb.penable <= 1'b0;\n  endtask\nendclass",
+        "trace_notes": "Cycle 1: SETUP (`psel=1, penable=0`). Cycle 2: ACCESS (`penable=1`). Stalls until `pready==1`, then returns to IDLE."
+      },
+      "pitfalls": [
+        {
+          "bad": "Parameter mismatch: `virtual apb3_if vif` pointing to `apb3_if #(8, 16)`.",
+          "fix": "Always match interface parameters explicitly: `virtual apb3_if #(8, 16) vif`.",
+          "why": "Different parameter specializations are distinct incompatible types in SystemVerilog."
+        },
+        {
+          "bad": "Dereferencing `vif` before checking `if (vif == null) $fatal(...)`.",
+          "fix": "Always null-check `vif` after `new()` or `uvm_config_db::get()`.",
+          "why": "A null `vif` crashes simulation with a cryptic null-handle error mid-run."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why do we need `virtual interface` in SystemVerilog verification?",
+          "a": "Classes are dynamic (heap) and cannot directly instantiate or reference static module/interface hierarchy cleanly; `virtual interface` provides a type-safe handle to a static interface."
+        },
+        {
+          "q": "What happens if `apb3_if #(16,32)` is assigned to `virtual apb3_if #(32,32)`?",
+          "a": "Compile-time type incompatibility error\u2014parameterized interface specializations must match."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab05_apb3_slave.sv",
+        "task": "Review how `apb_driver` drives SETUP and ACCESS cycles and verify your `apb3_slave` responds with `pready`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m03_l04_q1",
+          "question": "Why can't a SystemVerilog `class` directly instantiate an `interface`?",
+          "options": [
+            "Interfaces cannot have clocks",
+            "Classes cannot access `logic` types",
+            "Interfaces only work in Verilog-2001",
+            "Interfaces are static elaboration-time constructs while classes are dynamic runtime objects"
+          ],
+          "answer_index": 3,
+          "explanation": "Static vs. dynamic lifetime separation requires `virtual interface` handles."
+        },
+        {
+          "id": "m03_l04_q2",
+          "question": "What happens if a `virtual interface` handle is never assigned before driving `vif.cb.psel <= 1`?",
+          "options": [
+            "Runtime null-object dereference fatal error",
+            "It automatically connects to the first interface in `tb_top`",
+            "It drives `0` safely",
+            "It synthesizes a pull-up"
+          ],
+          "answer_index": 0,
+          "explanation": "Unassigned virtual interfaces default to `null` and must be checked before use."
+        },
+        {
+          "id": "m03_l04_q3",
+          "question": "In UVM, how is a `virtual interface` typically passed from `tb_top` to a Driver?",
+          "options": [
+            "Via a global `` `define `` macro",
+            "Via `uvm_config_db#(virtual apb3_if)::set()` and `::get()`",
+            "Via `modport monitor`",
+            "Via `$dumpvars`"
+          ],
+          "answer_index": 1,
+          "explanation": "`uvm_config_db` cleanly passes static `tb_top` handles down into UVM components."
+        }
+      ]
+    },
+    {
+      "id": "m03_l05",
+      "title": "3.5 Building a Synthesizable APB3 Slave Register File",
+      "topic_focus": "Real-world peripheral RTL",
+      "ieee_ref": "AMBA 3 APB v1.0 & IEEE 1800-2023",
+      "verilog_vs_sv": {
+        "verilog_2001": "Ad-hoc register banks mixed read/write strobes without wait-state or address-decode error (`pslverr`) handling.",
+        "systemverilog_2023": "Combine `apb3_if.slave`, clean 2-state APB decode, configurable wait states, and `pslverr` for out-of-range addresses."
+      },
+      "deep_theory": [
+        "In AMBA APB3, a transfer takes at least 2 clock cycles: **SETUP** (`psel=1, penable=0`) followed by **ACCESS** (`psel=1, penable=1`). A write commits strictly when `psel && penable && pwrite && pready`. A slave can insert wait states by holding `pready=0` during ACCESS, and must assert `pslverr=1` only during the final ACCESS cycle (`psel && penable && pready`) if an illegal address is accessed.",
+        "Using `apb3_if.slave bus` makes the register bank self-contained, immediately testable against our Module 4 SVA checker and Module 8 UVM-Lite scoreboard."
+      ],
+      "worked_example": {
+        "code": "module apb3_reg_slave (apb3_if.slave bus);\n  logic [31:0] regs [0:3];\n  logic        valid_addr;\n  assign valid_addr = (bus.paddr[15:4] == 12'd0);\n\n  always_ff @(posedge bus.pclk or negedge bus.preset_n) begin\n    if (!bus.preset_n) begin\n      for (int i = 0; i < 4; i++) regs[i] <= '0;\n    end else if (bus.psel && bus.penable && bus.pwrite && bus.pready && valid_addr) begin\n      regs[bus.paddr[3:2]] <= bus.pwdata;\n    end\n  end\n  assign bus.pready  = 1'b1;\n  assign bus.pslverr = bus.psel && bus.penable && !valid_addr;\n  assign bus.prdata  = (bus.psel && !bus.pwrite && valid_addr) ? regs[bus.paddr[3:2]] : '0;\nendmodule",
+        "trace_notes": "Word-aligned addresses `0x0000`, `0x0004`, `0x0008`, `0x000C` index `regs[0..3]`; any address `>= 0x0010` asserts `pslverr` cleanly during ACCESS."
+      },
+      "pitfalls": [
+        {
+          "bad": "Writing `regs` on `bus.psel && bus.pwrite` (missing `bus.penable && bus.pready`).",
+          "fix": "Qualify writes with `bus.psel && bus.penable && bus.pwrite && bus.pready`.",
+          "why": "Writing during SETUP corrupts registers if wait states or back-to-back transfers occur."
+        },
+        {
+          "bad": "Leaving `pslverr` asserted during IDLE (`!psel`).",
+          "fix": "Gate `pslverr` with `bus.psel && bus.penable && bus.pready`.",
+          "why": "AMBA APB3 specifies `pslverr` is only valid during the final cycle of ACCESS."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is the minimum number of clock cycles for a single APB3 transfer?",
+          "a": "2 clock cycles: 1 SETUP cycle (`psel=1, penable=0`) + 1 ACCESS cycle (`psel=1, penable=1, pready=1`)."
+        },
+        {
+          "q": "Why do we index 32-bit registers using `paddr[3:2]` instead of `paddr[1:0]`?",
+          "a": "32-bit words are 4-byte aligned (`0x0, 0x4, 0x8, 0xC`), so `paddr[1:0]` are byte offsets within a word."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab05_apb3_slave.sv",
+        "task": "Add a 1-cycle configurable wait-state counter so `pready` stalls for 1 cycle on every read, then verify with SVA.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m03_l05_q1",
+          "question": "When should an APB3 slave commit a write to its internal register?",
+          "options": [
+            "When `psel && penable && pwrite && pready` is high",
+            "During SETUP (`psel && !penable`)",
+            "Whenever `pwrite` is high",
+            "On the falling edge of `psel`"
+          ],
+          "answer_index": 0,
+          "explanation": "APB3 writes complete on the ACCESS cycle when `pready` is asserted."
+        },
+        {
+          "id": "m03_l05_q2",
+          "question": "Why does a 32-bit word-addressed register bank slice `paddr[3:2]`?",
+          "options": [
+            "`paddr[1:0]` is reserved for `psel`",
+            "Each 32-bit register spans 4 byte addresses (`0x0, 0x4, 0x8, 0xC`)",
+            "APB3 only supports 2-bit addresses",
+            "To save 2 flip-flops"
+          ],
+          "answer_index": 1,
+          "explanation": "Byte-addressed 32-bit buses increment word addresses by 4, so bits `[1:0]` select bytes within the word."
+        },
+        {
+          "id": "m03_l05_q3",
+          "question": "What is the minimum latency of an APB3 transaction with zero wait states?",
+          "options": [
+            "1 clock cycle",
+            "3 clock cycles",
+            "2 clock cycles (SETUP + ACCESS)",
+            "4 clock cycles"
+          ],
+          "answer_index": 2,
+          "explanation": "Every APB3 transfer requires at least one SETUP cycle and one ACCESS cycle."
+        }
+      ]
+    }
+  ]
+}

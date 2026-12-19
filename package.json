@@ -1,0 +1,25 @@
+{
+  "name": "systemv-learnvlsi-starter",
+  "version": "3.1.0",
+  "private": true,
+  "description": "SystemV (sv.learnvlsi.in) SystemVerilog Learning Platform Starter powered by Meta Astryx",
+  "scripts": {
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
+    "astryx:init": "npx @astryxdesign/cli init",
+    "astryx:components": "npm run astryx -- component --list",
+    "astryx:themes": "npm run astryx -- theme list"
+  },
+  "dependencies": {
+    "@astryxdesign/core": "latest",
+    "@astryxdesign/theme-gothic": "latest",
+    "@astryxdesign/theme-matcha": "latest",
+    "@astryxdesign/theme-neutral": "latest",
+    "@astryxdesign/theme-stone": "latest",
+    "@stylexjs/stylex": "latest",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "latest"
+  }
+}

@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // SystemV collections are managed exclusively through the Node.js Admin SDK backend
+    // so students cannot self-upgrade plan/role or tamper with pro_requests from the browser.
+    match /systemv_users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+
+      match /progress/{docId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      match /ai_usage/{dateId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+    }
+
+    match /systemv_pro_requests/{reqId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /systemv_audit_logs/{logId} {
+      allow read, write: if false;
+    }
+  }
+}

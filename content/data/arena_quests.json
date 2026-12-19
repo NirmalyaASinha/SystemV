@@ -1,0 +1,599 @@
+{
+  "version": "2.0.0",
+  "rtl_quests": [
+    {
+      "id": "rtl_q01",
+      "title": "Latch-Free 8-Bit ALU",
+      "module_id": "m01",
+      "difficulty": "Easy",
+      "xp": 120,
+      "lab_file": "lab01_types_alu_pkg.sv",
+      "starter_path": "labs/starter/lab01_types_alu_pkg.sv",
+      "solution_path": "labs/solutions/lab01_types_alu_pkg.sv",
+      "objective": "Build a 6-op ALU using `alu_op_e` and `always_comb` defaults with 9-bit carry/borrow.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab01_types_alu_pkg.sv` and check Module 1's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab01_types_alu_pkg.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q02",
+      "title": "Signed Overflow & SRL/NOR Extension",
+      "module_id": "m01",
+      "difficulty": "Easy",
+      "xp": 140,
+      "lab_file": "lab01_types_alu_pkg.sv",
+      "starter_path": "labs/starter/lab01_types_alu_pkg.sv",
+      "solution_path": "labs/solutions/lab01_types_alu_pkg.sv",
+      "objective": "Add `ALU_SRL`, `ALU_NOR`, and signed overflow flag inside packed `alu_flags_t`.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab01_types_alu_pkg.sv` and check Module 1's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab01_types_alu_pkg.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q03",
+      "title": "Byte-Endianness Streaming Swapper",
+      "module_id": "m01",
+      "difficulty": "Easy",
+      "xp": 110,
+      "lab_file": "lab01_types_alu_pkg.sv",
+      "starter_path": "labs/starter/lab01_types_alu_pkg.sv",
+      "solution_path": "labs/solutions/lab01_types_alu_pkg.sv",
+      "objective": "Use `{<<8{word32}}` to swap 32-bit network-to-host endianness in 1 combinational expression.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab01_types_alu_pkg.sv` and check Module 1's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab01_types_alu_pkg.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q04",
+      "title": "4-Input Priority Arbiter (priority case)",
+      "module_id": "m02",
+      "difficulty": "Easy",
+      "xp": 130,
+      "lab_file": "lab02_always_comb_ff_fsm.sv",
+      "starter_path": "labs/starter/lab02_always_comb_ff_fsm.sv",
+      "solution_path": "labs/solutions/lab02_always_comb_ff_fsm.sv",
+      "objective": "Implement a latch-free 4:2 priority encoder using `priority case (1'b1)`.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab02_always_comb_ff_fsm.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab02_always_comb_ff_fsm.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q05",
+      "title": "2-Always APB3 Controller FSM",
+      "module_id": "m02",
+      "difficulty": "Medium",
+      "xp": 160,
+      "lab_file": "lab02_always_comb_ff_fsm.sv",
+      "starter_path": "labs/starter/lab02_always_comb_ff_fsm.sv",
+      "solution_path": "labs/solutions/lab02_always_comb_ff_fsm.sv",
+      "objective": "Refactor a broken single-always FSM into a glitch-free 2-always `always_ff` + `always_comb` FSM.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab02_always_comb_ff_fsm.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab02_always_comb_ff_fsm.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q06",
+      "title": "3-Always Lookahead Registered FSM",
+      "module_id": "m02",
+      "difficulty": "Medium",
+      "xp": 180,
+      "lab_file": "lab02_always_comb_ff_fsm.sv",
+      "starter_path": "labs/starter/lab02_always_comb_ff_fsm.sv",
+      "solution_path": "labs/solutions/lab02_always_comb_ff_fsm.sv",
+      "objective": "Register `psel` and `penable` from `next_state` for zero-glitch Q-pin outputs with zero added latency.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab02_always_comb_ff_fsm.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab02_always_comb_ff_fsm.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q07",
+      "title": "Parameterized Sync FIFO (Wrap-Bit)",
+      "module_id": "m02",
+      "difficulty": "Medium",
+      "xp": 200,
+      "lab_file": "lab03_param_sync_fifo.sv",
+      "starter_path": "labs/starter/lab03_param_sync_fifo.sv",
+      "solution_path": "labs/solutions/lab03_param_sync_fifo.sv",
+      "objective": "Implement `param_sync_fifo #(DATA_W, DEPTH)` using `$clog2(DEPTH)` and `(AW+1)`-bit full/empty pointers.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab03_param_sync_fifo.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab03_param_sync_fifo.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q08",
+      "title": "Simultaneous Read/Write FIFO Guard",
+      "module_id": "m02",
+      "difficulty": "Medium",
+      "xp": 190,
+      "lab_file": "lab03_param_sync_fifo.sv",
+      "starter_path": "labs/starter/lab03_param_sync_fifo.sv",
+      "solution_path": "labs/solutions/lab03_param_sync_fifo.sv",
+      "objective": "Ensure `wr_en && rd_en` works cleanly on every cycle including empty-bypass or full-drain.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab03_param_sync_fifo.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab03_param_sync_fifo.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q09",
+      "title": "2-FF CDC Single-Bit Synchronizer",
+      "module_id": "m02",
+      "difficulty": "Easy",
+      "xp": 140,
+      "lab_file": "lab12_cdc_2ff_sync.sv",
+      "starter_path": "labs/starter/lab12_cdc_2ff_sync.sv",
+      "solution_path": "labs/solutions/lab12_cdc_2ff_sync.sv",
+      "objective": "Implement a metastability-hardened 2-FF synchronizer with async active-low reset.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab12_cdc_2ff_sync.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab12_cdc_2ff_sync.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q10",
+      "title": "Async-Assert, Sync-Deassert Reset Bridge",
+      "module_id": "m02",
+      "difficulty": "Medium",
+      "xp": 170,
+      "lab_file": "lab12_cdc_2ff_sync.sv",
+      "starter_path": "labs/starter/lab12_cdc_2ff_sync.sv",
+      "solution_path": "labs/solutions/lab12_cdc_2ff_sync.sv",
+      "objective": "Build a 2-FF reset synchronizer that asserts `rst_sync_n` immediately and releases synchronously.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab12_cdc_2ff_sync.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab12_cdc_2ff_sync.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q11",
+      "title": "4-Bit Binary-to-Gray & Gray-to-Binary",
+      "module_id": "m02",
+      "difficulty": "Medium",
+      "xp": 160,
+      "lab_file": "lab12_cdc_2ff_sync.sv",
+      "starter_path": "labs/starter/lab12_cdc_2ff_sync.sv",
+      "solution_path": "labs/solutions/lab12_cdc_2ff_sync.sv",
+      "objective": "Implement parameterized `bin2gray` (`b ^ (b >> 1)`) and `gray2bin` converters for Async FIFOs.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab12_cdc_2ff_sync.sv` and check Module 2's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab12_cdc_2ff_sync.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q12",
+      "title": "Parameterized AMBA APB3 Interface",
+      "module_id": "m03",
+      "difficulty": "Medium",
+      "xp": 180,
+      "lab_file": "lab04_apb3_interface.sv",
+      "starter_path": "labs/starter/lab04_apb3_interface.sv",
+      "solution_path": "labs/solutions/lab04_apb3_interface.sv",
+      "objective": "Build `apb3_if #(ADDR_W, DATA_W)` with `master`, `slave`, `monitor` modports and `pstrb`.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab04_apb3_interface.sv` and check Module 3's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab04_apb3_interface.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q13",
+      "title": "Race-Free APB3 Clocking Blocks",
+      "module_id": "m03",
+      "difficulty": "Medium",
+      "xp": 190,
+      "lab_file": "lab04_apb3_interface.sv",
+      "starter_path": "labs/starter/lab04_apb3_interface.sv",
+      "solution_path": "labs/solutions/lab04_apb3_interface.sv",
+      "objective": "Add `cb` (`#1step` input, `#1ns` output) and passive `mon_cb` with `` `timescale 1ns/1ps ``.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab04_apb3_interface.sv` and check Module 3's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab04_apb3_interface.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q14",
+      "title": "APB3 4-Register Slave + PSLVERR",
+      "module_id": "m03",
+      "difficulty": "Hard",
+      "xp": 220,
+      "lab_file": "lab05_apb3_slave.sv",
+      "starter_path": "labs/starter/lab05_apb3_slave.sv",
+      "solution_path": "labs/solutions/lab05_apb3_slave.sv",
+      "objective": "Build a synthesizable 4-register APB3 slave decoding `paddr[3:2]` and asserting `pslverr` on out-of-range addresses.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab05_apb3_slave.sv` and check Module 3's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab05_apb3_slave.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q15",
+      "title": "APB3 Slave with 1-Cycle Read Wait State",
+      "module_id": "m03",
+      "difficulty": "Hard",
+      "xp": 240,
+      "lab_file": "lab05_apb3_slave.sv",
+      "starter_path": "labs/starter/lab05_apb3_slave.sv",
+      "solution_path": "labs/solutions/lab05_apb3_slave.sv",
+      "objective": "Add a wait-state register holding `pready=0` for 1 ACCESS cycle on reads while writes complete in 0 wait states.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab05_apb3_slave.sv` and check Module 3's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab05_apb3_slave.sv` after passing all checks."
+      ]
+    },
+    {
+      "id": "rtl_q16",
+      "title": "AXI-Lite Ready/Valid Skid Buffer",
+      "module_id": "m03",
+      "difficulty": "Hard",
+      "xp": 260,
+      "lab_file": "lab05_apb3_slave.sv",
+      "starter_path": "labs/starter/lab05_apb3_slave.sv",
+      "solution_path": "labs/solutions/lab05_apb3_slave.sv",
+      "objective": "Implement a 2-entry elastic skid buffer registering both `data`/`valid` and `ready` at 100% throughput.",
+      "hints": [
+        "Step 1 Hint: Inspect the `// TODO` markers inside `lab05_apb3_slave.sv` and check Module 3's pitfall box.",
+        "Step 2 Hint: Run Slang Lint before simulating to catch latch, width, or blocking/non-blocking warnings.",
+        "Step 3 Hint: Compare your final implementation against `labs/solutions/lab05_apb3_slave.sv` after passing all checks."
+      ]
+    }
+  ],
+  "dv_bug_hunt_quests": [
+    {
+      "id": "dv_q01",
+      "title": "Self-Checking ALU Directed & Corner TB",
+      "module_id": "m01",
+      "difficulty": "Easy",
+      "xp": 140,
+      "lab_file": "lab01_tb.sv",
+      "starter_path": "labs/starter/lab01_tb.sv",
+      "solution_path": "labs/solutions/lab01_tb.sv",
+      "seeded_mutants": [
+        "M1: Missing SUB underflow borrow",
+        "M2: Zero flag stuck high"
+      ],
+      "objective": "Catch both ALU mutants with an automatic self-checking `check()` task.",
+      "default_seed": 4209,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M1: Missing SUB underflow borrow, M2: Zero flag stuck high) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q02",
+      "title": "APB3 PENABLE-Without-PSEL SVA Catch",
+      "module_id": "m04",
+      "difficulty": "Easy",
+      "xp": 150,
+      "lab_file": "lab06_sva_apb3_checker.sv",
+      "starter_path": "labs/starter/lab06_sva_apb3_checker.sv",
+      "solution_path": "labs/solutions/lab06_sva_apb3_checker.sv",
+      "seeded_mutants": [
+        "M3: PENABLE glitches during IDLE",
+        "M4: Reset false-positive trigger"
+      ],
+      "objective": "Write `a_penable_needs_psel` with `disable iff (!preset_n)`.",
+      "default_seed": 4226,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M3: PENABLE glitches during IDLE, M4: Reset false-positive trigger) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q03",
+      "title": "APB3 SETUP\u2192ACCESS Protocol SVA",
+      "module_id": "m04",
+      "difficulty": "Medium",
+      "xp": 170,
+      "lab_file": "lab06_sva_apb3_checker.sv",
+      "starter_path": "labs/starter/lab06_sva_apb3_checker.sv",
+      "solution_path": "labs/solutions/lab06_sva_apb3_checker.sv",
+      "seeded_mutants": [
+        "M5: SETUP skips directly to IDLE",
+        "M6: PENABLE asserts 2 cycles late"
+      ],
+      "objective": "Verify `(psel && !penable) |=> (psel && penable)` catches both protocol drops.",
+      "default_seed": 4243,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M5: SETUP skips directly to IDLE, M6: PENABLE asserts 2 cycles late) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q04",
+      "title": "APB3 Wait-State Address Drift Hunt",
+      "module_id": "m04",
+      "difficulty": "Medium",
+      "xp": 200,
+      "lab_file": "lab06_sva_apb3_checker.sv",
+      "starter_path": "labs/starter/lab06_sva_apb3_checker.sv",
+      "solution_path": "labs/solutions/lab06_sva_apb3_checker.sv",
+      "seeded_mutants": [
+        "M7: paddr drifts 0x14\u21920x18 on wait",
+        "M8: pwrite flips during SETUP\u2192ACCESS"
+      ],
+      "objective": "Catch both glitches using `(psel && (!penable || !pready)) |=> ($stable(paddr) && $stable(pwrite))`.",
+      "default_seed": 4260,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M7: paddr drifts 0x14\u21920x18 on wait, M8: pwrite flips during SETUP\u2192ACCESS) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q05",
+      "title": "Defeating Vacuous SVA with Cover Property",
+      "module_id": "m04",
+      "difficulty": "Medium",
+      "xp": 180,
+      "lab_file": "lab06_sva_apb3_checker.sv",
+      "starter_path": "labs/starter/lab06_sva_apb3_checker.sv",
+      "solution_path": "labs/solutions/lab06_sva_apb3_checker.sv",
+      "seeded_mutants": [
+        "M9: Dead stimulus never triggers wait",
+        "M10: Cover property missing disable iff"
+      ],
+      "objective": "Add `c_wait_transfer` proving 1\u20133 cycle wait states genuinely occurred.",
+      "default_seed": 4277,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M9: Dead stimulus never triggers wait, M10: Cover property missing disable iff) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q06",
+      "title": "AXI-Lite AW/AR Stability Checker",
+      "module_id": "m04",
+      "difficulty": "Hard",
+      "xp": 220,
+      "lab_file": "lab07_sva_axilite_checker.sv",
+      "starter_path": "labs/starter/lab07_sva_axilite_checker.sv",
+      "solution_path": "labs/solutions/lab07_sva_axilite_checker.sv",
+      "seeded_mutants": [
+        "M11: awvalid drops before awready",
+        "M12: araddr mutates while stalled"
+      ],
+      "objective": "Write full AXI-Lite AW/AR channel stability assertions.",
+      "default_seed": 4294,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M11: awvalid drops before awready, M12: araddr mutates while stalled) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q07",
+      "title": "Pipelined Data Integrity with Local Variables",
+      "module_id": "m04",
+      "difficulty": "Hard",
+      "xp": 240,
+      "lab_file": "lab07_sva_axilite_checker.sv",
+      "starter_path": "labs/starter/lab07_sva_axilite_checker.sv",
+      "solution_path": "labs/solutions/lab07_sva_axilite_checker.sv",
+      "seeded_mutants": [
+        "M13: Pipeline drops back-to-back tag",
+        "M14: Read response exceeds 8 cycles"
+      ],
+      "objective": "Use SVA property local variables to verify back-to-back latency & data integrity.",
+      "default_seed": 4311,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M13: Pipeline drops back-to-back tag, M14: Read response exceeds 8 cycles) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q08",
+      "title": "Deep Copy & Handle Aliasing Bug Hunt",
+      "module_id": "m05",
+      "difficulty": "Medium",
+      "xp": 180,
+      "lab_file": "lab08_oop_txn_mailbox.sv",
+      "starter_path": "labs/starter/lab08_oop_txn_mailbox.sv",
+      "solution_path": "labs/solutions/lab08_oop_txn_mailbox.sv",
+      "seeded_mutants": [
+        "M15: Generator reuses single tr handle",
+        "M16: Shallow copy shares header"
+      ],
+      "objective": "Fix scoreboard corruption by implementing deep `copy()` on `apb_txn`.",
+      "default_seed": 4328,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M15: Generator reuses single tr handle, M16: Shallow copy shares header) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q09",
+      "title": "Virtual Polymorphism & $cast Dispatch",
+      "module_id": "m05",
+      "difficulty": "Medium",
+      "xp": 190,
+      "lab_file": "lab08_oop_txn_mailbox.sv",
+      "starter_path": "labs/starter/lab08_oop_txn_mailbox.sv",
+      "solution_path": "labs/solutions/lab08_oop_txn_mailbox.sv",
+      "seeded_mutants": [
+        "M17: Missing virtual on base display()",
+        "M18: Unchecked downcast crash"
+      ],
+      "objective": "Enable runtime polymorphic `err_txn::display()` and safe `$cast`.",
+      "default_seed": 4345,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M17: Missing virtual on base display(), M18: Unchecked downcast crash) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q10",
+      "title": "Mailbox & Semaphore Bus Arbitration",
+      "module_id": "m05",
+      "difficulty": "Medium",
+      "xp": 200,
+      "lab_file": "lab08_oop_txn_mailbox.sv",
+      "starter_path": "labs/starter/lab08_oop_txn_mailbox.sv",
+      "solution_path": "labs/solutions/lab08_oop_txn_mailbox.sv",
+      "seeded_mutants": [
+        "M19: Untyped mailbox runtime crash",
+        "M20: Two masters collide on bus"
+      ],
+      "objective": "Use `mailbox #(apb_txn)` + `semaphore` + `fork..join_any` watchdog.",
+      "default_seed": 4362,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M19: Untyped mailbox runtime crash, M20: Two masters collide on bus) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q11",
+      "title": "Corner-Case Weighted dist (:= vs :/)",
+      "module_id": "m06",
+      "difficulty": "Medium",
+      "xp": 190,
+      "lab_file": "lab09_constrained_rand.sv",
+      "starter_path": "labs/starter/lab09_constrained_rand.sv",
+      "solution_path": "labs/solutions/lab09_constrained_rand.sv",
+      "seeded_mutants": [
+        "M21: := starves 0x00 and 0xFF corners",
+        "M22: Ignored randomize() returns 0"
+      ],
+      "objective": "Fix `c_corners` using `:/` for mid-range and `$fatal` on solver failure.",
+      "default_seed": 4379,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M21: := starves 0x00 and 0xFF corners, M22: Ignored randomize() returns 0) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q12",
+      "title": "Soft Constraints & solve..before Balancing",
+      "module_id": "m06",
+      "difficulty": "Hard",
+      "xp": 210,
+      "lab_file": "lab09_constrained_rand.sv",
+      "starter_path": "labs/starter/lab09_constrained_rand.sv",
+      "solution_path": "labs/solutions/lab09_constrained_rand.sv",
+      "seeded_mutants": [
+        "M23: Hard constraint blocks error test",
+        "M24: mode==1 occurs only 0.39%"
+      ],
+      "objective": "Add `soft` defaults + `solve op before wait_cycles` + `post_randomize()` checksum.",
+      "default_seed": 4396,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M23: Hard constraint blocks error test, M24: mode==1 occurs only 0.39%) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q13",
+      "title": "Functional Coverage Instantiation & iff Guard",
+      "module_id": "m07",
+      "difficulty": "Medium",
+      "xp": 190,
+      "lab_file": "lab10_func_coverage.sv",
+      "starter_path": "labs/starter/lab10_func_coverage.sv",
+      "solution_path": "labs/solutions/lab10_func_coverage.sv",
+      "seeded_mutants": [
+        "M25: Uninstantiated covergroup = 0%",
+        "M26: Reset zeros falsely hit bins zero"
+      ],
+      "objective": "Instantiate `cg_apb` with `new()` and gate all coverpoints with `iff (rst_n)`.",
+      "default_seed": 4413,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M25: Uninstantiated covergroup = 0%, M26: Reset zeros falsely hit bins zero) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q14",
+      "title": "Cross Coverage Closure & binsof Pruning",
+      "module_id": "m07",
+      "difficulty": "Hard",
+      "xp": 230,
+      "lab_file": "lab10_func_coverage.sv",
+      "starter_path": "labs/starter/lab10_func_coverage.sv",
+      "solution_path": "labs/solutions/lab10_func_coverage.sv",
+      "seeded_mutants": [
+        "M27: Unreachable cross caps cov at 83%",
+        "M28: Transition wr=>rd never hit"
+      ],
+      "objective": "Prune impossible cross bins with `binsof() && intersect` and close to 100%.",
+      "default_seed": 4430,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M27: Unreachable cross caps cov at 83%, M28: Transition wr=>rd never hit) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q15",
+      "title": "UVM-Lite Scoreboard & Analysis Port Wiring",
+      "module_id": "m08",
+      "difficulty": "Hard",
+      "xp": 250,
+      "lab_file": "lab11_uvm_lite_apb.sv",
+      "starter_path": "labs/starter/lab11_uvm_lite_apb.sv",
+      "solution_path": "labs/solutions/lab11_uvm_lite_apb.sv",
+      "seeded_mutants": [
+        "M29: Scoreboard misses read mismatch",
+        "M30: Monitor reuses handle in ap.write"
+      ],
+      "objective": "Implement `apb_scoreboard::write()` with associative `ref_mem` and error tally.",
+      "default_seed": 4447,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M29: Scoreboard misses read mismatch, M30: Monitor reuses handle in ap.write) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    },
+    {
+      "id": "dv_q16",
+      "title": "UVM Objections & Factory Override Challenge",
+      "module_id": "m08",
+      "difficulty": "Hard",
+      "xp": 260,
+      "lab_file": "lab11_uvm_lite_apb.sv",
+      "starter_path": "labs/starter/lab11_uvm_lite_apb.sv",
+      "solution_path": "labs/solutions/lab11_uvm_lite_apb.sv",
+      "seeded_mutants": [
+        "M31: Sim exits at 0ns (no objection)",
+        "M32: Override set after super.build_phase"
+      ],
+      "objective": "Fix `raise_objection` and swap `apb_seq_item` for `apb_err_item` via Factory.",
+      "default_seed": 4464,
+      "hints": [
+        "Step 1 Hint: Identify which protocol rule or verification invariant each mutant (M31: Sim exits at 0ns (no objection), M32: Override set after super.build_phase) breaks.",
+        "Step 2 Hint: Add reset gating (`disable iff` / `iff`) and check waveform timestamps around the failure.",
+        "Step 3 Hint: Blast +10/+50 seeds to verify both assertion catches AND non-zero `cover property` hits."
+      ]
+    }
+  ]
+}

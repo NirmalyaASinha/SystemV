@@ -1,0 +1,431 @@
+{
+  "id": "m05",
+  "num": "Module 5",
+  "slug": "oop_verification",
+  "title": "OOP & Class-Based Verification Architecture",
+  "track": "dv",
+  "tier": "pro",
+  "exec_tag": "industry-sv-standard",
+  "est_hours": 5.0,
+  "overview": "Build modular, reusable verification environments with transaction classes, deep copy, virtual polymorphism, parameterized mailboxes, semaphores, and concurrent fork..join threads.",
+  "paired_labs": [
+    "lab08_oop_txn_mailbox.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m05_l01",
+      "title": "5.1 Transaction Classes, Handles & Deep vs. Shallow Copy",
+      "topic_focus": "Heap objects & handle aliasing",
+      "ieee_ref": "IEEE 1800-2023 \u00a78.4\u2013\u00a78.11",
+      "verilog_vs_sv": {
+        "verilog_2001": "Verilog testbenches passed raw bit vectors through global arrays, making multi-protocol reuse painful.",
+        "systemverilog_2023": "Dynamic `class` transactions bundle address, data, delays, and helper methods cleanly on the simulation heap."
+      },
+      "deep_theory": [
+        "In SystemVerilog, a class variable holds a **handle** (reference), NOT the object itself. Writing `t2 = t1;` copies only the handle\u2014both `t1` and `t2` point to the exact same object! Writing `t2 = new t1;` performs a **shallow copy** (copies scalar properties, but nested sub-object handles are STILL shared!).",
+        "To safely archive a transaction in a scoreboard queue while the generator reuses its object, write an explicit **deep `copy()`** method that allocates a brand-new object (and recursively copies nested handles)."
+      ],
+      "worked_example": {
+        "code": "class apb_txn;\n  logic [15:0] addr;\n  logic [31:0] data;\n  bit          write;\n  function new(logic [15:0] a = 0, logic [31:0] d = 0, bit w = 1);\n    this.addr = a; this.data = d; this.write = w;\n  endfunction\n  virtual function apb_txn copy();\n    copy = new(this.addr, this.data, this.write);\n  endfunction\nendclass",
+        "trace_notes": "Calling `apb_txn snap = tr.copy();` creates an independent object on the heap so subsequent edits to `tr` never corrupt `snap`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Pushing the same reused `tr` handle into a scoreboard queue every loop iteration.",
+          "fix": "Allocate `tr = new();` inside the loop or push `tr.copy()`.",
+          "why": "Every entry in the queue would alias the final mutated object!"
+        },
+        {
+          "bad": "Assuming `t2 = new t1;` deep-copies nested class handles.",
+          "fix": "Implement a recursive `copy()` method for nested classes.",
+          "why": "`new t1` only performs a shallow copy of top-level fields."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Explain the difference between `t2 = t1`, `t2 = new t1`, and `t2 = t1.copy()`.",
+          "a": "`t2 = t1` copies the handle (same object). `t2 = new t1` shallow-copies fields (nested handles still shared). `t1.copy()` allocates fresh nested objects for full isolation."
+        },
+        {
+          "q": "What happens to an unreferenced class object in SystemVerilog?",
+          "a": "SystemVerilog has automatic garbage collection\u2014once no handle references an object, the simulator reclaims its memory."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab08_oop_txn_mailbox.sv",
+        "task": "Add a `copy()` method and a `compare(apb_txn rhs)` method to `apb_txn` in `lab08_oop_txn_mailbox.sv`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m05_l01_q1",
+          "question": "If `t1` contains a nested handle `hdr`, what does `t2 = new t1;` do?",
+          "options": [
+            "Deep copy of `t1` and `hdr`",
+            "Handle assignment only (`t2 == t1`)",
+            "Shallow copy: `t2` is a new object, but `t2.hdr` still aliases `t1.hdr`",
+            "Compile-time error"
+          ],
+          "answer_index": 2,
+          "explanation": "`new src` shallow-copies member values, so nested class handles remain shared."
+        },
+        {
+          "id": "m05_l01_q2",
+          "question": "What bug occurs if a generator reuses one `tr` handle and calls `mb.put(tr)` in a loop?",
+          "options": [
+            "The mailbox refuses duplicate handles",
+            "Each `put()` automatically deep-copies `tr`",
+            "Garbage collector deletes `tr`",
+            "All queued items end up pointing to the same mutated transaction"
+          ],
+          "answer_index": 3,
+          "explanation": "Mailboxes pass handles by reference; allocate a fresh object or clone before `put()`."
+        },
+        {
+          "id": "m05_l01_q3",
+          "question": "Does SystemVerilog require manual `delete`/`free` for class objects?",
+          "options": [
+            "No\u2014SystemVerilog uses automatic garbage collection",
+            "Yes\u2014via `$free(obj)`",
+            "Yes\u2014via `destroy()`",
+            "Only inside `uvm_scoreboard`"
+          ],
+          "answer_index": 0,
+          "explanation": "Simulators automatically reclaim objects once zero handles point to them."
+        }
+      ]
+    },
+    {
+      "id": "m05_l02",
+      "title": "5.2 Inheritance, virtual Polymorphism & $cast",
+      "topic_focus": "Extensible verification components",
+      "ieee_ref": "IEEE 1800-2023 \u00a78.13\u2013\u00a78.20",
+      "verilog_vs_sv": {
+        "verilog_2001": "Injecting error scenarios meant duplicating entire testbench files.",
+        "systemverilog_2023": "Extend base `apb_txn` into `err_txn`, mark base methods `virtual`, and dispatch specialized behavior dynamically through base handles."
+      },
+      "deep_theory": [
+        "When a base class declares `virtual function void display()`, any base handle holding a derived `err_txn` object executes `err_txn::display()` at runtime (**polymorphism**). Without `virtual` on the **base** class method, SystemVerilog binds the call statically to `apb_txn::display()`!",
+        "Assigning a derived handle to a base handle (`base_h = err_h;`) is always legal (upcasting). Going the reverse direction (`err_h = base_h;`) requires runtime-checked **`$cast(err_h, base_h)`**, which returns `1` if `base_h` actually points to an `err_txn` and `0` otherwise."
+      ],
+      "worked_example": {
+        "code": "class err_txn extends apb_txn;\n  string reason = \"PSLVERR\";\n  virtual function void display(string tag = \"ERR\");\n    $display(\"[%s] addr=%h (%s)\", tag, addr, reason);\n  endfunction\nendclass\n\n// Polymorphic call:\napb_txn base_h = err_txn::new();\nbase_h.display(\"DRV\"); // Calls err_txn::display!",
+        "trace_notes": "Even though `base_h` has static type `apb_txn`, marking `display` as `virtual` in `apb_txn` dispatches `err_txn::display()`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Putting `virtual` only on `err_txn::display()` and forgetting it on `apb_txn::display()`.",
+          "fix": "Always declare `virtual` on the BASE class method.",
+          "why": "Static binding looks at the handle's declared base type first."
+        },
+        {
+          "bad": "Direct downcast `err_h = base_h;` without `$cast`.",
+          "fix": "Use `if (!$cast(err_h, base_h)) $error(\"Cast failed\");`.",
+          "why": "Direct downcasting is a compile error in IEEE 1800."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why does direct assignment `child_h = parent_h;` fail to compile even when `parent_h` points to a child object?",
+          "a": "The compiler only knows `parent_h`'s static type; `$cast(child_h, parent_h)` performs the runtime type check safely."
+        },
+        {
+          "q": "What is an `abstract` (`virtual class`) in SystemVerilog?",
+          "a": "A base class that cannot be instantiated directly\u2014it defines a template/interface with `pure virtual` methods that subclasses MUST implement."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab08_oop_txn_mailbox.sv",
+        "task": "Add a `burst_txn extends apb_txn` subclass with `int burst_len`, override `display()`, and test `$cast` in the Driver.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m05_l02_q1",
+          "question": "Where must `virtual` be placed for `base_h.display()` to invoke `err_txn::display()`?",
+          "options": [
+            "Only on `err_txn::display()`",
+            "On the constructor `new()`",
+            "On the `mailbox` handle",
+            "On the base class `apb_txn::display()` method"
+          ],
+          "answer_index": 3,
+          "explanation": "Polymorphic dispatch is controlled by the base class method's `virtual` qualifier."
+        },
+        {
+          "id": "m05_l02_q2",
+          "question": "How do you safely downcast a base handle `base_h` back to a derived handle `err_h`?",
+          "options": [
+            "`if (!$cast(err_h, base_h)) ...`",
+            "`err_h = base_h;`",
+            "`err_h = new base_h;`",
+            "`$downcast(err_h, base_h)`"
+          ],
+          "answer_index": 0,
+          "explanation": "`$cast` checks runtime object type and returns 1 on success, 0 on mismatch."
+        },
+        {
+          "id": "m05_l02_q3",
+          "question": "Can you instantiate a `virtual class base_item` directly with `new()`?",
+          "options": [
+            "Yes, inside `initial` blocks",
+            "No\u2014abstract (`virtual`) classes can only be extended by concrete subclasses",
+            "Yes, if it has a `default` constructor",
+            "Only via `mailbox`"
+          ],
+          "answer_index": 1,
+          "explanation": "Abstract classes define contracts (`pure virtual` methods) and cannot be constructed directly."
+        }
+      ]
+    },
+    {
+      "id": "m05_l03",
+      "title": "5.3 Parameterized Mailboxes & Semaphores (IPC)",
+      "topic_focus": "Thread-safe component communication",
+      "ieee_ref": "IEEE 1800-2023 \u00a715.3\u2013\u00a715.4",
+      "verilog_vs_sv": {
+        "verilog_2001": "Global shared variables between concurrent testbench tasks caused race conditions and dropped packets.",
+        "systemverilog_2023": "`mailbox #(T)` passes typed transactions safely between Generator and Driver; `semaphore` arbitrates shared bus/resource access."
+      },
+      "deep_theory": [
+        "A **parameterized mailbox** (`mailbox #(apb_txn) mb = new(4);`) acts as a thread-safe FIFO channel. `put()` and `get()` are blocking tasks (sleeping when full/empty), while `try_put()` and `try_get()` are non-blocking functions returning `1` or `0`. Using `new(0)` creates an unbounded mailbox.",
+        "A **semaphore** (`semaphore bus_key = new(1);`) acts as a bucket of keys controlling mutual exclusion: threads call `bus_key.get(1)` before accessing a shared bus and `bus_key.put(1)` when finished."
+      ],
+      "worked_example": {
+        "code": "mailbox #(apb_txn) gen2drv = new(4);\nsemaphore          bus_lock = new(1);\n\ntask drive_locked(apb_txn tr);\n  bus_lock.get(1);   // Acquire exclusive bus access\n  // ... drive pins ...\n  bus_lock.put(1);   // Release key\nendtask",
+        "trace_notes": "If two masters try to drive the shared bus simultaneously, the second sleeps at `bus_lock.get(1)` until the first calls `put(1)`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Using an untyped `mailbox mb = new();`.",
+          "fix": "Always parameterize `mailbox #(apb_txn)`.",
+          "why": "Untyped mailboxes accept any type and crash at runtime if mismatched."
+        },
+        {
+          "bad": "Calling blocking `mb.get(tr)` inside a `function`.",
+          "fix": "Use `try_get(tr)` in functions, or call `get(tr)` inside a `task`.",
+          "why": "Functions in SystemVerilog must execute in zero time and cannot block."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is the difference between `mailbox.get()` and `mailbox.peek()`?",
+          "a": "`get()` removes the transaction from the mailbox; `peek()` copies the handle while leaving it in the mailbox."
+        },
+        {
+          "q": "What does `mailbox #(int) mb = new(0);` create?",
+          "a": "An unbounded mailbox (argument `0` or omitted means infinite depth)."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab08_oop_txn_mailbox.sv",
+        "task": "Change `gen2drv` capacity to 2, add a `semaphore` around the driver's display/drive section, and verify zero deadlocks.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m05_l03_q1",
+          "question": "What does `mailbox #(apb_txn) mb = new(0);` configure?",
+          "options": [
+            "An unbounded mailbox with no maximum entry limit",
+            "A mailbox that rejects all `put()` calls",
+            "A 1-entry mailbox",
+            "A compile error"
+          ],
+          "answer_index": 0,
+          "explanation": "Passing `0` (or omitting the bound) creates an unbounded mailbox."
+        },
+        {
+          "id": "m05_l03_q2",
+          "question": "Which mailbox method inspects the front item WITHOUT removing it?",
+          "options": [
+            "`get()`",
+            "`peek()`",
+            "`try_get()`",
+            "`pop_front()`"
+          ],
+          "answer_index": 1,
+          "explanation": "`peek()` copies the front handle while keeping the item queued."
+        },
+        {
+          "id": "m05_l03_q3",
+          "question": "Why can't `semaphore.get(1)` be called inside a `function`?",
+          "options": [
+            "Semaphores only work in `always_ff`",
+            "Functions cannot accept integer arguments",
+            "`get()` is a blocking task that may consume simulation time",
+            "Semaphores are synthesizable only"
+          ],
+          "answer_index": 2,
+          "explanation": "Functions must execute in zero simulation time; use `try_get()` inside functions."
+        }
+      ]
+    },
+    {
+      "id": "m05_l04",
+      "title": "5.4 Concurrency: fork..join, join_any, join_none & automatic",
+      "topic_focus": "Multi-threaded testbench control",
+      "ieee_ref": "IEEE 1800-2023 \u00a79.3.2 & \u00a79.6",
+      "verilog_vs_sv": {
+        "verilog_2001": "Verilog only had `fork..join`, making background monitors and timeout watchdogs awkward to write.",
+        "systemverilog_2023": "`join_any` powers timeout watchdogs; `join_none` launches background monitors; `automatic` prevents loop-index capture bugs."
+      },
+      "deep_theory": [
+        "`fork..join` waits for ALL child threads. `fork..join_any` unblocks as soon as ANY ONE child finishes (paired with `disable fork` to cancel the loser\u2014classic watchdog pattern!). `fork..join_none` spawns threads immediately in the background without blocking the parent.",
+        "**Top DV Interview Trap:** Spawning `fork..join_none` inside a `for (int i = 0; i < 4; i++)` loop captures the SAME shared `i` variable unless you copy it into a per-iteration `automatic int idx = i;` before `fork`!"
+      ],
+      "worked_example": {
+        "code": "// Watchdog timeout pattern\nfork\n  wait_for_done();\n  begin #1000ns; $fatal(1, \"TIMEOUT!\"); end\njoin_any\ndisable fork;\n\n// Safe loop spawning with automatic copy\nfor (int i = 0; i < 4; i++) begin\n  automatic int id = i;\n  fork drive_channel(id); join_none\nend",
+        "trace_notes": "Without `automatic int id = i;`, all 4 threads would run after the loop finishes and print `id = 4`!"
+      },
+      "pitfalls": [
+        {
+          "bad": "Using `for (int i=0; i<4; i++) fork work(i); join_none` directly.",
+          "fix": "Declare `automatic int id = i;` inside the loop before `fork`.",
+          "why": "`join_none` threads don't start until the parent suspends, by which time `i == 4`."
+        },
+        {
+          "bad": "Calling `disable fork` without wrapping the `fork..join_any` in an isolating `fork begin ... end join`.",
+          "fix": "Wrap `fork..join_any; disable fork;` in an outer `fork begin ... end join` so unrelated sibling threads aren't killed.",
+          "why": "`disable fork` kills ALL active child threads of the current process!"
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why does `for (int i=0; i<3; i++) fork $display(i); join_none` print `3, 3, 3`?",
+          "a": "Child threads of `join_none` don't execute until the parent hits a blocking statement; by then the loop has finished and `i == 3`. Fix with `automatic int j = i;`."
+        },
+        {
+          "q": "How do you safely use `disable fork` without killing background monitors?",
+          "a": "Isolate the watchdog `fork..join_any` inside a wrapper `fork begin ... end join` so `disable fork` only kills threads inside that wrapper."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab08_oop_txn_mailbox.sv",
+        "task": "Add a `fork..join_any` timeout guard around the Generator/Driver threads in `lab08_oop_txn_mailbox.sv`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m05_l04_q1",
+          "question": "What does `for (int i=0; i<3; i++) fork $display(i); join_none` typically print?",
+          "options": [
+            "`0, 1, 2`",
+            "`3, 3, 3` (all threads read the post-loop value of `i`)",
+            "`2, 1, 0`",
+            "Nothing"
+          ],
+          "answer_index": 1,
+          "explanation": "Without an `automatic` per-iteration copy, all spawned threads share the same loop variable `i`."
+        },
+        {
+          "id": "m05_l04_q2",
+          "question": "Which join keyword is ideal for implementing a stimulus-vs-timeout watchdog?",
+          "options": [
+            "`join`",
+            "`join_none`",
+            "`join_any` followed by `disable fork`",
+            "`wait fork`"
+          ],
+          "answer_index": 2,
+          "explanation": "`join_any` unblocks as soon as either the task finishes or the timeout expires."
+        },
+        {
+          "id": "m05_l04_q3",
+          "question": "What does `wait fork;` do?",
+          "options": [
+            "Kills all child threads immediately",
+            "Starts a new clock",
+            "Pauses for 1ns",
+            "Blocks the parent until all its spawned `join_none` child threads complete"
+          ],
+          "answer_index": 3,
+          "explanation": "`wait fork;` synchronizes the parent with all active descendant threads."
+        }
+      ]
+    },
+    {
+      "id": "m05_l05",
+      "title": "5.5 Static Properties, Parameterized Classes & Singleton Pattern",
+      "topic_focus": "Reusable generic VIP components",
+      "ieee_ref": "IEEE 1800-2023 \u00a78.9 & \u00a78.25",
+      "verilog_vs_sv": {
+        "verilog_2001": "Tracking total transactions created or building one scoreboard for both APB and AXI required copy-pasting classes.",
+        "systemverilog_2023": "`static` counters share state across all instances; `class scoreboard #(type T = apb_txn)` builds reusable generic VIP."
+      },
+      "deep_theory": [
+        "A `static` class property (e.g., `static int txn_cnt = 0;`) exists once per class type rather than once per object\u2014ideal for assigning unique transaction IDs (`this.id = ++txn_cnt;`) and implementing Singleton configuration managers.",
+        "Parameterized classes (`class gen #(type T = apb_txn);`) let you write one Generator, Driver, or Scoreboard that works for ANY transaction type\u2014the exact mechanism powering `uvm_sequencer #(T)` and `uvm_driver #(T)`."
+      ],
+      "worked_example": {
+        "code": "class generic_sb #(type T = apb_txn);\n  static int total_checked = 0;\n  T exp_q[$];\n  function void push_exp(T item);\n    exp_q.push_back(item);\n  endfunction\n  function void check(T act);\n    total_checked++;\n    // compare act vs exp_q.pop_front()\n  endfunction\nendclass",
+        "trace_notes": "`generic_sb #(apb_txn)` and `generic_sb #(axi_txn)` each get their own independent `total_checked` static counter!"
+      },
+      "pitfalls": [
+        {
+          "bad": "Assuming `generic_sb #(apb_txn)::total_checked` is shared with `generic_sb #(axi_txn)::total_checked`.",
+          "fix": "Remember each specialization of a parameterized class has its OWN static variables.",
+          "why": "Parameterized class specializations are distinct types in SystemVerilog."
+        },
+        {
+          "bad": "Accessing a non-static property (`this.addr`) inside a `static function`.",
+          "fix": "Static methods can only access static properties or explicitly passed handles.",
+          "why": "Static methods have no `this` object context."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Does `class C #(int N=1); static int x; endclass` share `x` between `C#(1)` and `C#(2)`?",
+          "a": "No\u2014each unique parameter specialization creates a separate class type with its own `static int x`."
+        },
+        {
+          "q": "How do you access a static property without creating an object?",
+          "a": "Using the scope resolution operator: `apb_txn::txn_cnt`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab08_oop_txn_mailbox.sv",
+        "task": "Add a `static int next_id = 0;` counter to `apb_txn` so every constructed transaction gets a unique auto-incrementing `id`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m05_l05_q1",
+          "question": "How are `static` variables shared across `C#(8)` and `C#(16)` of a parameterized class?",
+          "options": [
+            "They share one global static variable",
+            "Static variables are illegal in parameterized classes",
+            "They are NOT shared\u2014each specialization has its own independent static variable",
+            "Only `C#(8)` gets a static variable"
+          ],
+          "answer_index": 2,
+          "explanation": "Each parameter specialization defines a distinct class type with separate static storage."
+        },
+        {
+          "id": "m05_l05_q2",
+          "question": "How do you read `static int count` on class `apb_txn` without an instance?",
+          "options": [
+            "`apb_txn.count`",
+            "`$static(apb_txn, count)`",
+            "`this.count`",
+            "`apb_txn::count`"
+          ],
+          "answer_index": 3,
+          "explanation": "The `::` scope resolution operator accesses static properties and methods directly."
+        },
+        {
+          "id": "m05_l05_q3",
+          "question": "Can a `static function` reference `this.addr`?",
+          "options": [
+            "No\u2014static methods have no `this` handle",
+            "Yes, always",
+            "Only if `addr` is `rand`",
+            "Only in `build_phase`"
+          ],
+          "answer_index": 0,
+          "explanation": "Static methods belong to the class type, not a specific object instance."
+        }
+      ]
+    }
+  ]
+}

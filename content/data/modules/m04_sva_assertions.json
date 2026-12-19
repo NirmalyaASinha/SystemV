@@ -1,0 +1,432 @@
+{
+  "id": "m04",
+  "num": "Module 4",
+  "slug": "sva_assertions",
+  "title": "SystemVerilog Assertions (SVA) & Formal Protocol Checking",
+  "track": "dv",
+  "tier": "pro",
+  "exec_tag": "industry-sv-standard",
+  "est_hours": 5.5,
+  "overview": "Write airtight immediate and concurrent SVA protocol checkers using |->, |=>, cycle ranges ##[m:n], repetition [*m:n], $stable/$rose/$past, local variables, cover property, and non-invasive bind.",
+  "paired_labs": [
+    "lab06_sva_apb3_checker.sv",
+    "lab07_sva_axilite_checker.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m04_l01",
+      "title": "4.1 Immediate vs. Concurrent Assertions & Reset Gating",
+      "topic_focus": "SVA foundations",
+      "ieee_ref": "IEEE 1800-2023 \u00a716.3\u2013\u00a716.5",
+      "verilog_vs_sv": {
+        "verilog_2001": "Manual `if (err) $display(...)` blocks scattered in testbenches couldn't check multi-cycle temporal sequences cleanly.",
+        "systemverilog_2023": "Immediate `assert (...)` checks combinational invariants; concurrent `assert property (@(posedge clk) disable iff (!rst_n) ...)` checks multi-cycle protocols."
+      },
+      "deep_theory": [
+        "**Immediate assertions** execute procedurally like an `if` statement in the Active region (use `assert final` / deferred assertions to avoid zero-delay combinational glitches). **Concurrent assertions** evaluate on clock edges using **Preponed** sampled values\u2014making them race-free against DUT flip-flops.",
+        "Every concurrent assertion MUST include `disable iff (!preset_n)` so power-on reset never triggers spurious protocol errors."
+      ],
+      "worked_example": {
+        "code": "// Deferred immediate assertion (glitch-free)\nalways_comb assert final (!(full && empty));\n\n// Concurrent assertion with reset gating\nproperty p_penable_needs_psel;\n  @(posedge pclk) disable iff (!preset_n)\n  penable |-> psel;\nendproperty\na_penable_needs_psel: assert property (p_penable_needs_psel)\n  else $error(\"APB3: PENABLE asserted without PSEL\");",
+        "trace_notes": "`a_penable_needs_psel` samples `penable` and `psel` in the Preponed region on every `posedge pclk` whenever `preset_n == 1`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Using plain `assert (!(a && b));` inside `always_comb`.",
+          "fix": "Use `assert final (...)` (deferred assertion).",
+          "why": "Combinational delta-cycle glitches fire false failures in plain immediate assertions."
+        },
+        {
+          "bad": "Omitting `disable iff (!rst_n)` in concurrent assertions.",
+          "fix": "Always gate concurrent properties with active reset.",
+          "why": "Uninitialized `X` signals during reset trigger false assertion errors."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is the difference between `assert (...)` and `assert final (...)`?",
+          "a": "Plain `assert` evaluates immediately in the Active region (glitch-prone); `assert final` defers reporting until the Postponed region after combinational glitches settle."
+        },
+        {
+          "q": "Which scheduling region do concurrent SVA assertions sample their signals in?",
+          "a": "The Preponed region (before Active/NBA updates on that clock edge), and they evaluate in the Observed region."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab06_sva_apb3_checker.sv",
+        "task": "Add `disable iff (!preset_n)` and descriptive `else $error(...)` messages to all APB3 assertions.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m04_l01_q1",
+          "question": "In which scheduling region do concurrent SVA properties sample signal values?",
+          "options": [
+            "Active region",
+            "Preponed region",
+            "NBA region",
+            "Reactive region"
+          ],
+          "answer_index": 1,
+          "explanation": "Sampling in the Preponed region makes concurrent SVA immune to DUT clock-edge races."
+        },
+        {
+          "id": "m04_l01_q2",
+          "question": "Why is `assert final (...)` preferred over `assert (...)` inside `always_comb`?",
+          "options": [
+            "It evaluates on `negedge clk`",
+            "It is synthesizable into hardware",
+            "It suppresses false failures from zero-delay combinational delta-cycle glitches",
+            "It automatically disables during reset"
+          ],
+          "answer_index": 2,
+          "explanation": "Deferred `assert final` reports only if the condition still fails after signals settle."
+        },
+        {
+          "id": "m04_l01_q3",
+          "question": "What does `disable iff (!preset_n)` do on a concurrent property?",
+          "options": [
+            "Disables the clock permanently after reset",
+            "Makes the assertion pass only during reset",
+            "Delays evaluation by 1 cycle",
+            "Aborts evaluation asynchronously whenever `preset_n` is low"
+          ],
+          "answer_index": 3,
+          "explanation": "`disable iff` asynchronously cancels active property attempts while reset is asserted."
+        }
+      ]
+    },
+    {
+      "id": "m04_l02",
+      "title": "4.2 Implication (|-> vs. |=>) & Cycle Delays (##[m:n])",
+      "topic_focus": "Temporal sequence operators",
+      "ieee_ref": "IEEE 1800-2023 \u00a716.7 & \u00a716.12.6",
+      "verilog_vs_sv": {
+        "verilog_2001": "Checking 'ack must arrive 1 to 4 cycles after req' required fragile state machines in Verilog testbenches.",
+        "systemverilog_2023": "Use `|->` (same cycle), `|=>` (next cycle), and `##[1:4]` (bounded window) to write exact protocol specs in 2 lines."
+      },
+      "deep_theory": [
+        "Overlapping implication `A |-> B` checks `B` on the **exact same clock edge** that `A` completes. Non-overlapping `A |=> B` checks `B` on the **next clock edge** (identical to `A |-> ##1 B`).",
+        "Use bounded delay ranges `req |-> ##[1:4] ack` for request/acknowledge timeouts, and consecutive repetition `[*1:3]` for multi-cycle wait states. Avoid unbounded `##[1:$]` in liveness checks without a timeout\u2014a deadlocked DUT will simply stay pending until `$finish`!"
+      ],
+      "worked_example": {
+        "code": "// SETUP must transition to ACCESS on the next clock\nproperty p_setup_to_access;\n  @(posedge pclk) disable iff (!preset_n)\n  (psel && !penable) |=> (psel && penable);\nendproperty\n\n// Request must receive ack within 1 to 4 cycles\nproperty p_req_ack_timeout;\n  @(posedge clk) disable iff (!rst_n)\n  $rose(req) |-> ##[1:4] ack;\nendproperty",
+        "trace_notes": "If `req` rises at cycle 10, `ack` must be `1` on cycle 11, 12, 13, or 14; if not, the assertion fails at cycle 14."
+      },
+      "pitfalls": [
+        {
+          "bad": "Writing `req |-> ##[1:$] ack` expecting a failure if `ack` never arrives.",
+          "fix": "Use a bounded window `##[1:16] ack` or `strong(##[1:$] ack)`.",
+          "why": "Weak unbounded sequences stay incomplete rather than failing unless marked `strong`."
+        },
+        {
+          "bad": "Confusing `a ##1 b |-> c` with `a |-> ##1 b ##0 c`.",
+          "fix": "Keep antecedents crisp; remember `|->` evaluates at the END of the antecedent sequence.",
+          "why": "Misplaced `##1` shifts the checked cycle by 1."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is the difference between `[*3]`, `[->3]`, and `[=3]` in SVA?",
+          "a": "`[*3]` is 3 consecutive cycles; `[->3]` is 3 non-consecutive occurrences ending on the 3rd match (goto); `[=3]` is 3 non-consecutive occurrences that may be followed by extra non-matching cycles."
+        },
+        {
+          "q": "Rewrite `a |=> b` using `|->`.",
+          "a": "`a |-> ##1 b`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab06_sva_apb3_checker.sv",
+        "task": "Write `p_setup_to_access` and add a bounded `p_pready_timeout` ensuring `pready` asserts within 1 to 8 cycles of ACCESS.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m04_l02_q1",
+          "question": "Which expression is equivalent to `a |=> b`?",
+          "options": [
+            "`a |-> ##0 b`",
+            "`a ##1 |-> b`",
+            "`a |-> ##1 b`",
+            "`a |-> b[*1]`"
+          ],
+          "answer_index": 2,
+          "explanation": "Non-overlapping `|=>` starts evaluating the consequent on the next clock tick (`##1`)."
+        },
+        {
+          "id": "m04_l02_q2",
+          "question": "What does `a[->2] ##1 b` mean in SVA?",
+          "options": [
+            "`a` must be high for 2 consecutive cycles",
+            "`b` must occur 2 cycles before `a`",
+            "`a` and `b` are mutually exclusive",
+            "`b` must be true on the cycle immediately after the 2nd (possibly non-consecutive) occurrence of `a`"
+          ],
+          "answer_index": 3,
+          "explanation": "Goto repetition `[->n]` matches immediately on the n-th occurrence of `a`."
+        },
+        {
+          "id": "m04_l02_q3",
+          "question": "Why is unbounded `req |-> ##[1:$] ack` risky in simulation?",
+          "options": [
+            "A weak sequence stays pending rather than failing if `ack` never arrives before `$finish`",
+            "It causes a syntax error in IEEE 1800-2023",
+            "It only checks cycle 1",
+            "It disables `disable iff`"
+          ],
+          "answer_index": 0,
+          "explanation": "Bounded windows or `strong(...)` are required to catch livelock/deadlock before simulation ends."
+        }
+      ]
+    },
+    {
+      "id": "m04_l03",
+      "title": "4.3 Sampled-Value Functions ($stable, $rose, $fell, $past)",
+      "topic_focus": "Handshake stability & pipeline checks",
+      "ieee_ref": "IEEE 1800-2023 \u00a716.9.3",
+      "verilog_vs_sv": {
+        "verilog_2001": "Checking that `paddr` didn't change during a wait state required shadow registers (`prev_paddr <= paddr`) in testbenches.",
+        "systemverilog_2023": "Built-in SVA functions `$stable`, `$rose`, `$fell`, `$changed`, and `$past(sig, N)` inspect prior sampled cycles cleanly."
+      },
+      "deep_theory": [
+        "In AMBA APB3 and AXI-Lite, control and address signals MUST stay constant while a slave stalls (`!pready` / `!arready`). Crucially, in APB3 `paddr` must remain stable across BOTH the SETUP\u2192ACCESS edge (`psel && !penable`) AND every stalled ACCESS cycle (`psel && penable && !pready`)\u2014captured cleanly by `(psel && (!penable || !pready)) |=> ($stable(paddr) && $stable(pwrite))`.",
+        "`$past(expr, N)` returns the sampled value of `expr` from `N` clock ticks ago\u2014making 3-cycle pipeline latency checks a single line: `valid_out |-> (data_out == $past(data_in, 3))`."
+      ],
+      "worked_example": {
+        "code": "// APB3 stability across SETUP->ACCESS and wait states\nproperty p_addr_stable_wait;\n  @(posedge pclk) disable iff (!preset_n)\n  (psel && (!penable || !pready)) |=> ($stable(paddr) && $stable(pwrite));\nendproperty\n\n// AXI-Lite valid/data hold while ready == 0\nproperty p_axi_aw_stable;\n  @(posedge aclk) disable iff (!aresetn)\n  (awvalid && !awready) |=> (awvalid && $stable(awaddr));\nendproperty",
+        "trace_notes": "If `paddr` drifts from `0x14` to `0x18` on a wait cycle, `$stable(paddr)` evaluates to `0` and immediately pinpoints the failing timestamp."
+      },
+      "pitfalls": [
+        {
+          "bad": "Checking only `(psel && penable && !pready) |=> $stable(paddr)` for APB3.",
+          "fix": "Use `(psel && (!penable || !pready)) |=> $stable(paddr)`.",
+          "why": "Omitting `!penable` misses illegal address changes between SETUP and the first ACCESS cycle."
+        },
+        {
+          "bad": "Calling `$past(sig, 2)` on cycle 0/1 right after reset without gating.",
+          "fix": "Ensure the antecedent only triggers once reset has been deasserted for `>= N` cycles.",
+          "why": "`$past` before enough clock ticks returns `X` (or default init value)."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Write an SVA assertion verifying AXI-Lite `wvalid` and `wdata` stay stable until `wready`.",
+          "a": "`@(posedge aclk) disable iff (!aresetn) (wvalid && !wready) |=> (wvalid && $stable(wdata));`"
+        },
+        {
+          "q": "How does `$rose(sig)` behave on a 4-state `X -> 1` transition?",
+          "a": "Per IEEE 1800, `$rose` returns TRUE when the LSB transitions from `0`, `X`, or `Z` to `1`!"
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab07_sva_axilite_checker.sv",
+        "task": "Complete the AXI-Lite AR/R channel stability assertions (`arvalid && !arready`) using `$stable` and `disable iff (!aresetn)`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m04_l03_q1",
+          "question": "In APB3, why should the address-stability antecedent be `(psel && (!penable || !pready))`?",
+          "options": [
+            "It disables checking when `pready == 0`",
+            "It checks only IDLE cycles",
+            "Because `$stable` cannot run during SETUP",
+            "It covers both SETUP\u2192ACCESS and stalled ACCESS wait-state cycles"
+          ],
+          "answer_index": 3,
+          "explanation": "Address must remain constant from SETUP all the way until `pready == 1`."
+        },
+        {
+          "id": "m04_l03_q2",
+          "question": "What does `$past(data_in, 2)` return?",
+          "options": [
+            "The sampled value of `data_in` from 2 clock edges earlier",
+            "The value of `data_in` 2 nanoseconds earlier",
+            "The value of `data_in` 2 cycles in the future",
+            "Whether `data_in` changed in the last 2 cycles"
+          ],
+          "answer_index": 0,
+          "explanation": "`$past(expr, N)` accesses the sampled value `N` clock ticks prior."
+        },
+        {
+          "id": "m04_l03_q3",
+          "question": "In IEEE 1800, what does `$rose(sig)` evaluate to when `sig` transitions from `1'bX` to `1'b1`?",
+          "options": [
+            "`0` (False)",
+            "`1` (True)",
+            "`X` (Unknown)",
+            "Runtime error"
+          ],
+          "answer_index": 1,
+          "explanation": "`$rose` is true whenever the LSB becomes `1` and was previously anything other than `1` (`0`, `X`, or `Z`)."
+        }
+      ]
+    },
+    {
+      "id": "m04_l04",
+      "title": "4.4 Vacuous Pass, cover property & Non-Invasive bind",
+      "topic_focus": "Proving assertions actually fired",
+      "ieee_ref": "IEEE 1800-2023 \u00a716.14.8 & \u00a723.11",
+      "verilog_vs_sv": {
+        "verilog_2001": "Putting assertions inside RTL files cluttered synthesis code, and 0 assertion failures hid dead tests.",
+        "systemverilog_2023": "Pair every `assert property` with `cover property` to defeat vacuous passes, and attach checkers via `bind` without modifying RTL."
+      },
+      "deep_theory": [
+        "If an implication's antecedent (`psel && penable && !pready`) NEVER becomes true during a regression, the assertion passes **vacuously**\u2014giving 100% pass rate while testing 0% of wait states! Pairing it with `cover property` proves the scenario genuinely occurred (note: per IEEE 1800-2023 \u00a716.14.8, `cover property` reports *hit* vs. *not hit*, never vacuous passes).",
+        "To keep synthesizable RTL completely clean of verification code, write your checker in a separate module and attach it dynamically using `bind`: `bind apb3_reg_slave apb3_sva_checker u_chk (.*);`."
+      ],
+      "worked_example": {
+        "code": "// Prove wait-state transfer actually happened\nc_wait_transfer: cover property (\n  @(posedge pclk) disable iff (!preset_n)\n  (psel && !penable) ##1 (psel && penable && !pready)[*1:3] ##1 (psel && penable && pready)\n);\n\n// Attach checker without editing RTL file!\nbind apb3_reg_slave apb3_sva_checker #(.ADDR_W(16), .DATA_W(32)) u_sva (.*);",
+        "trace_notes": "`bind` instantiates `apb3_sva_checker` inside every `apb3_reg_slave` instance during elaboration without touching a single line of RTL."
+      },
+      "pitfalls": [
+        {
+          "bad": "Calling a `cover property` 'vacuously passed' when it has 0 hits.",
+          "fix": "Label 0-hit cover properties as 'Not Hit / Uncovered'.",
+          "why": "Per IEEE 1800 \u00a716.14.8, vacuity applies to implication assertions; bare `cover property` sequences simply hit or miss."
+        },
+        {
+          "bad": "Editing frozen RTL files to paste debug assertions.",
+          "fix": "Use `bind dut_module checker_module u_chk (.*);` in your testbench top.",
+          "why": "Keeps RTL untouched and prevents accidental synthesis issues."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is a vacuous pass in SVA and how do you catch it?",
+          "a": "When an implication assertion's antecedent never triggers, it passes without ever checking the consequent. Catch it with `cover property` and coverage signoff."
+        },
+        {
+          "q": "How does `bind` work when a module is instantiated 4 times in an SoC?",
+          "a": "`bind module_name checker ...` attaches to ALL 4 instances; `bind top.u_inst2 checker ...` attaches only to `u_inst2`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab06_sva_apb3_checker.sv",
+        "task": "Add a `cover property` for back-to-back APB3 transfers (zero IDLE cycles between transactions) and a `bind` statement.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m04_l04_q1",
+          "question": "Why does a DV engineer add `cover property` alongside `assert property`?",
+          "options": [
+            "To verify the antecedent actually occurred and avoid relying on vacuous passes",
+            "To make SVA assertions synthesizable",
+            "To disable `else $error` messages",
+            "To speed up Verilator compilation"
+          ],
+          "answer_index": 0,
+          "explanation": "`cover property` proves the scenario was genuinely stimulated."
+        },
+        {
+          "id": "m04_l04_q2",
+          "question": "What is the main advantage of SystemVerilog `bind`?",
+          "options": [
+            "Binds two clock domains together",
+            "Attaches SVA checkers or coverage modules to RTL without editing the RTL source",
+            "Replaces `modport` declarations",
+            "Compiles C++ DPI functions"
+          ],
+          "answer_index": 1,
+          "explanation": "`bind` injects verification modules cleanly at elaboration time."
+        },
+        {
+          "id": "m04_l04_q3",
+          "question": "Can `bind` target a single specific instance instead of all instances of a module?",
+          "options": [
+            "No, `bind` always attaches globally to every instance",
+            "Only in UVM `connect_phase`",
+            "Yes, by specifying the hierarchical instance path (`bind top.u_sub1 ...`)",
+            "Only for interfaces"
+          ],
+          "answer_index": 2,
+          "explanation": "Targeting an instance path restricts `bind` to that specific instance."
+        }
+      ]
+    },
+    {
+      "id": "m04_l05",
+      "title": "4.5 Local Variables in SVA (Data Integrity & FIFO Checks)",
+      "topic_focus": "Tracking dynamic data across cycles",
+      "ieee_ref": "IEEE 1800-2023 \u00a716.10",
+      "verilog_vs_sv": {
+        "verilog_2001": "Standard SVA could check control handshakes, but checking that `rdata` matched the exact `wdata` pushed N cycles ago needed a full scoreboard.",
+        "systemverilog_2023": "SVA **local variables** capture `din` when a request fires and compare it against `dout` when the response arrives N cycles later."
+      },
+      "deep_theory": [
+        "Local variables declared inside a `property` are created per evaluation thread\u2014so pipelined back-to-back transactions each keep their own independent copy of `v_addr` or `v_data` without interfering with one another!",
+        "This makes SVA extraordinarily powerful for checking in-order pipelines, tag-matched read responses, and fixed-latency ALU/DSP datapaths in just 6 lines of code."
+      ],
+      "worked_example": {
+        "code": "property p_pipe3_data_integrity;\n  logic [7:0] v_exp;\n  @(posedge clk) disable iff (!rst_n)\n  (valid_in, v_exp = data_in + 8'd1) |-> ##3 (valid_out && data_out == v_exp);\nendproperty\na_pipe3: assert property (p_pipe3_data_integrity);",
+        "trace_notes": "Each cycle `valid_in` pulses, a fresh thread captures `v_exp = data_in + 1` and verifies `data_out == v_exp` exactly 3 cycles later."
+      },
+      "pitfalls": [
+        {
+          "bad": "Declaring `v_exp` outside the property as a module-level variable.",
+          "fix": "Declare `v_exp` INSIDE the `property ... endproperty` block.",
+          "why": "Module-level variables are overwritten by back-to-back pipelined transactions; property local variables are thread-private."
+        },
+        {
+          "bad": "Forgetting parentheses around `(valid_in, v_exp = data_in)`.",
+          "fix": "Sequence match items must be grouped in parentheses `(seq, var = expr)`.",
+          "why": "Missing parentheses is an SVA syntax error."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "How do SVA local variables handle overlapping pipelined transactions?",
+          "a": "Every triggered assertion attempt spawns its own thread with a private copy of the local variable, so back-to-back cycles never overwrite each other."
+        },
+        {
+          "q": "Can you pass a local variable out of a sequence?",
+          "a": "Yes, via a sequence formal argument declared with direction `output` or `inout`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab07_sva_axilite_checker.sv",
+        "task": "Write a local-variable SVA property verifying that an AXI-Lite read transaction with tag/addr `v_addr` completes within 4 cycles.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m04_l05_q1",
+          "question": "Why are local variables declared inside a `property` safe for back-to-back pipelined transfers?",
+          "options": [
+            "SVA pauses the clock until the first transfer finishes",
+            "Each assertion attempt gets its own private copy of the local variable",
+            "Local variables are stored in an associative array automatically",
+            "Only one property thread can exist at a time"
+          ],
+          "answer_index": 1,
+          "explanation": "Each evaluation thread maintains independent local-variable storage."
+        },
+        {
+          "id": "m04_l05_q2",
+          "question": "What is the correct syntax to capture `v_d = din` when `en` is true in SVA?",
+          "options": [
+            "`en && (v_d = din)`",
+            "`en => v_d = din`",
+            "`(en, v_d = din)`",
+            "`capture(en, v_d, din)`"
+          ],
+          "answer_index": 2,
+          "explanation": "IEEE 1800 sequence match items use comma-separated `(expr, local_var = val)` syntax."
+        },
+        {
+          "id": "m04_l05_q3",
+          "question": "Can SVA local variables be used to verify fixed-latency pipeline arithmetic?",
+          "options": [
+            "No\u2014SVA only supports 1-bit signals",
+            "Only inside `always_comb`",
+            "Only with `bind`",
+            "Yes\u2014capture expected output on input valid and compare after `##N` cycles"
+          ],
+          "answer_index": 3,
+          "explanation": "Local variables allow full data-integrity assertions across arbitrary pipeline depths."
+        }
+      ]
+    }
+  ]
+}

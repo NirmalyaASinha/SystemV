@@ -1,0 +1,57 @@
+{
+  "version": "2.0.0",
+  "slang_diagnostics": {
+    "SLANG_W_LATCH": {
+      "summary": "Inferred latch in always_comb",
+      "socratic": "Which output signal in your always_comb block isn't assigned on every branch?",
+      "fix": "Assign safe defaults (`y = '0;`) at the very top of `always_comb` before `if`/`case`."
+    },
+    "SLANG_W_NBA_COMB": {
+      "summary": "Non-blocking `<=` inside always_comb",
+      "socratic": "Should combinational blocks evaluate immediately in Active (`=`) or defer to NBA (`<=`)?",
+      "fix": "Replace `<=` with blocking `=` inside `always_comb`."
+    },
+    "SLANG_W_BLK_FF": {
+      "summary": "Blocking `=` inside always_ff",
+      "socratic": "What happens to a 2-stage pipeline if you use blocking `=` inside `always_ff`?",
+      "fix": "Replace `=` with non-blocking `<=` for all state updates in `always_ff`."
+    },
+    "SLANG_W_SVA_RST": {
+      "summary": "Missing `disable iff` reset gating in SVA",
+      "socratic": "What happens to your assertion on cycle 0 while reset is active?",
+      "fix": "Add `disable iff (!preset_n)` right after `@(posedge pclk)`."
+    },
+    "SLANG_W_UNIQUE_DEF": {
+      "summary": "IEEE 1800 \u00a712.5.3 `unique case` + `default:` conflict",
+      "socratic": "If `default:` catches every unmatched value, can `unique case` ever warn about an illegal opcode?",
+      "fix": "Remove `default:` to enable no-match warnings, or use plain `case` with top defaults."
+    }
+  },
+  "interview_quick_drills": [
+    {
+      "topic": "APB3 SVA",
+      "q": "Write the SVA property catching address drift during APB3 wait states.",
+      "a": "`@(posedge pclk) disable iff (!preset_n) (psel && (!penable || !pready)) |=> ($stable(paddr) && $stable(pwrite));`"
+    },
+    {
+      "topic": "SVA Implication",
+      "q": "Difference between `|->` and `|=>`?",
+      "a": "`|->` checks on the same posedge (overlapping); `|=>` checks on the next posedge (`|-> ##1`)."
+    },
+    {
+      "topic": "Randomization",
+      "q": "In `x dist { 0 := 20, [1:4] :/ 20 }`, what is P(x==0)?",
+      "a": "50% (20 / (20 + 20)). With `:= 20` on `[1:4]`, it would be 20 / 100 = 20%."
+    },
+    {
+      "topic": "UVM",
+      "q": "Test compiles with 0 errors and finishes at 0ns. Why?",
+      "a": "Missing `phase.raise_objection(this)` inside `run_phase`!"
+    },
+    {
+      "topic": "Concurrency",
+      "q": "Why does `for (int i=0; i<4; i++) fork $display(i); join_none` print `4,4,4,4`?",
+      "a": "All threads share `i` and execute after the loop ends; fix with `automatic int id = i;` before `fork`."
+    }
+  ]
+}

@@ -1,0 +1,432 @@
+{
+  "id": "m02",
+  "num": "Module 2",
+  "slug": "procedural_blocks_rtl",
+  "title": "Procedural Blocks, Latch-Free RTL & FSM Design",
+  "track": "rtl",
+  "tier": "free",
+  "exec_tag": "runnable-verilator",
+  "est_hours": 5.0,
+  "overview": "Write silicon-ready combinational and sequential RTL using always_comb, always_ff, always_latch, unique/priority case, synchronous vs. asynchronous resets, and clean 2-always FSMs.",
+  "paired_labs": [
+    "lab02_always_comb_ff_fsm.sv",
+    "lab03_param_sync_fifo.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m02_l01",
+      "title": "2.1 always_comb vs. always @(*) & Latch Elimination",
+      "topic_focus": "Combinational RTL intent",
+      "ieee_ref": "IEEE 1800-2023 \u00a79.2.2.2",
+      "verilog_vs_sv": {
+        "verilog_2001": "`always @(*)` misses signals read inside called functions and does not run at time 0 for constant expressions.",
+        "systemverilog_2023": "`always_comb` runs at time 0, descends into called functions, enforces single-driver rules, and flags inferred latches directly."
+      },
+      "deep_theory": [
+        "Every combinational block must assign a deterministic value to EVERY output along EVERY control-flow path. If even one `if` branch or `case` item forgets to assign an output `y`, hardware synthesis must insert a level-sensitive **transparent latch** to hold the previous value\u2014causing severe static timing analysis (STA) and DFT scan-chain headaches.",
+        "The industry-standard defense is the **top-of-block default pattern**: assign safe defaults (`y = '0; valid = 1'b0;`) at the top of `always_comb` before any `if` or `case` statement. Always use blocking assignments (`=`) inside `always_comb`."
+      ],
+      "worked_example": {
+        "code": "always_comb begin\n  // Top-of-block defaults guarantee 0 inferred latches\n  next_state = state;\n  grant      = 1'b0;\n  case (state)\n    ST_IDLE: if (req) next_state = ST_RUN;\n    ST_RUN:  begin grant = 1'b1; if (done) next_state = ST_IDLE; end\n    default: next_state = ST_IDLE;\n  endcase\nend",
+        "trace_notes": "Even when `state == ST_IDLE` and `req == 0`, both `next_state` and `grant` are cleanly assigned via the top defaults."
+      },
+      "pitfalls": [
+        {
+          "bad": "Using non-blocking `<=` inside `always_comb`.",
+          "fix": "Always use blocking `=` in `always_comb`.",
+          "why": "Non-blocking assignments in combinational blocks cause delta-cycle glitches and simulator mismatches."
+        },
+        {
+          "bad": "Assigning `y` inside `if (en) y = a;` with no `else` or default.",
+          "fix": "Add `y = '0;` before the `if` statement.",
+          "why": "Missing `else` infers an unintended level-sensitive latch."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Give 3 technical differences between `always_comb` and `always @(*)`.",
+          "a": "1) `always_comb` executes once at time 0; 2) it includes signals read inside called functions in its sensitivity list; 3) it enforces single-driver checks and signals combinational-only intent to lint/synthesis tools."
+        },
+        {
+          "q": "When is a latch actually intentional in ASIC design?",
+          "a": "Clock-gating cells (ICG) and high-speed time-borrowing pipelines\u2014in those rare cases, use `always_latch` explicitly."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab02_always_comb_ff_fsm.sv",
+        "task": "Fix the intentional latch in `fsm_next_state` by adding top-of-block defaults for `next_state` and `busy`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m02_l01_q1",
+          "question": "Why does `always_comb` catch more sensitivity bugs than `always @(*)`?",
+          "options": [
+            "It inserts flip-flops on missing branches",
+            "It allows multiple blocks to drive one signal",
+            "It ignores `default:` branches",
+            "It automatically includes signals read inside called functions and executes at time 0"
+          ],
+          "answer_index": 3,
+          "explanation": "IEEE 1800-2023 \u00a79.2.2.2 mandates time-0 evaluation and function-body sensitivity."
+        },
+        {
+          "id": "m02_l01_q2",
+          "question": "Which assignment operator should be used inside `always_comb`?",
+          "options": [
+            "Blocking (`=`)",
+            "Non-blocking (`<=`)",
+            "Force (`force`)",
+            "Continuous (`assign`)"
+          ],
+          "answer_index": 0,
+          "explanation": "Combinational blocks evaluate sequentially within the Active region using blocking `=`."
+        },
+        {
+          "id": "m02_l01_q3",
+          "question": "What hardware is inferred if an output in `always_comb` is unassigned on one branch?",
+          "options": [
+            "An edge-triggered D flip-flop",
+            "A level-sensitive transparent latch",
+            "A tri-state buffer",
+            "A pull-down resistor"
+          ],
+          "answer_index": 1,
+          "explanation": "Holding a previous value without a clock edge requires a level-sensitive latch."
+        }
+      ]
+    },
+    {
+      "id": "m02_l02",
+      "title": "2.2 always_ff, Non-Blocking (<=) & Reset Architectures",
+      "topic_focus": "Sequential RTL & NBA scheduling",
+      "ieee_ref": "IEEE 1800-2023 \u00a79.2.2.4",
+      "verilog_vs_sv": {
+        "verilog_2001": "Legacy `always @(posedge clk)` didn't distinguish sequential flops from accidental combinational logic.",
+        "systemverilog_2023": "`always_ff` explicitly marks edge-triggered flip-flops and lets tools reject missing/broken reset patterns."
+      },
+      "deep_theory": [
+        "Inside `always_ff`, **non-blocking assignments (`<=`)** evaluate all right-hand sides in the **Active** region and schedule updates in the **NBA** region\u2014ensuring a 2-stage shift register (`q1 <= d; q2 <= q1;`) samples the OLD `q1` on every clock edge regardless of statement order.",
+        "Choose between **synchronous reset** (`always_ff @(posedge clk) if (!rst_n) ...` \u2014 cleaner STA, zero reset-glitch risk, needs a running clock) and **asynchronous active-low reset** (`always_ff @(posedge clk or negedge rst_n)` \u2014 resets even without a clock, but requires a reset synchronizer on deassertion to meet recovery/removal timing)."
+      ],
+      "worked_example": {
+        "code": "always_ff @(posedge clk or negedge rst_n) begin\n  if (!rst_n) begin\n    stage1 <= '0;\n    stage2 <= '0;\n  end else begin\n    stage1 <= din;\n    stage2 <= stage1; // Samples OLD stage1 via NBA\n  end\nend",
+        "trace_notes": "On posedge 1, `stage1` captures `din` while `stage2` captures the previous `stage1`. Using `=` would collapse both into 1 flip-flop!"
+      },
+      "pitfalls": [
+        {
+          "bad": "Mixing `=` and `<=` on registers inside the same `always_ff`.",
+          "fix": "Use `<=` strictly for all state updates in `always_ff`.",
+          "why": "Mixing creates order-dependent simulation-vs-synthesis mismatches."
+        },
+        {
+          "bad": "Using asynchronous reset without synchronizing its deassertion edge.",
+          "fix": "Pass external `rst_n` through a 2-FF async-assert, sync-deassert reset bridge.",
+          "why": "Asynchronously releasing reset near `posedge clk` violates flip-flop recovery/removal timing."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why is an async-assert, sync-deassert reset bridge standard in ASICs?",
+          "a": "Assertion resets the chip immediately even if PLL clocks are stopped; synchronous deassertion guarantees all flip-flops exit reset on the same clock edge without metastability."
+        },
+        {
+          "q": "What happens if you omit one register from the `if (!rst_n)` clause in an async-reset `always_ff`?",
+          "a": "Synthesis treats `rst_n` as a clock-enable/mux on that register, adding unnecessary combinational logic to its D-pin or failing lint."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab02_always_comb_ff_fsm.sv",
+        "task": "Convert the blocking assignments inside `always_ff` to `<=` and add clean `rst_n` initialization.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m02_l02_q1",
+          "question": "In which IEEE 1800 scheduling region do `<=` updates commit?",
+          "options": [
+            "NBA (Non-Blocking Assignment) region",
+            "Preponed region",
+            "Active region",
+            "Postponed region"
+          ],
+          "answer_index": 0,
+          "explanation": "RHS is evaluated in Active, and LHS updates commit together in the NBA region."
+        },
+        {
+          "id": "m02_l02_q2",
+          "question": "What bug occurs if `stage1 = din; stage2 = stage1;` uses blocking `=` inside `always_ff`?",
+          "options": [
+            "Both registers become latches",
+            "`stage2` receives `din` on the same clock edge, collapsing a 2-FF pipeline into 1 FF",
+            "Synthesis refuses to compile",
+            "Clock frequency doubles"
+          ],
+          "answer_index": 1,
+          "explanation": "Blocking `=` updates `stage1` immediately before `stage2` reads it."
+        },
+        {
+          "id": "m02_l02_q3",
+          "question": "Why must async reset deassertion be synchronized to `clk`?",
+          "options": [
+            "Because async resets cannot clear `logic` variables",
+            "To reduce dynamic power during reset",
+            "To satisfy flip-flop recovery and removal timing and avoid metastability",
+            "Because Verilator forbids `negedge rst_n`"
+          ],
+          "answer_index": 2,
+          "explanation": "Releasing async reset near a clock edge causes half the FSM to wake up a cycle early."
+        }
+      ]
+    },
+    {
+      "id": "m02_l03",
+      "title": "2.3 unique case, priority case & IEEE 1800 \u00a712.5.3",
+      "topic_focus": "Parallel vs. priority mux synthesis",
+      "ieee_ref": "IEEE 1800-2023 \u00a712.5.3",
+      "verilog_vs_sv": {
+        "verilog_2001": "Dangerous synthesis pragmas (`// synopsys full_case parallel_case`) caused simulation-vs-synthesis mismatches.",
+        "systemverilog_2023": "`unique case`, `unique0 case`, and `priority case` express synthesis intent natively AND check violations in simulation."
+      },
+      "deep_theory": [
+        "`unique case` asserts two things: (1) no two case items match simultaneously (parallel mux, no priority chain), and (2) at least one item matches. **Critical IEEE 1800-2023 \u00a712.5.3 nuance:** adding a `default:` branch inside `unique case` disables the no-match runtime check completely! Use `unique0 case` when zero matches is legal, or omit `default:` when you want unmatched opcodes flagged.",
+        "`priority case` enforces that at least one branch matches while explicitly allowing overlapping items (evaluating top-to-bottom as a priority encoder). Because these modifiers are checked in simulation, they eliminate the infamous `full_case`/`parallel_case` RTL-vs-gate mismatch."
+      ],
+      "worked_example": {
+        "code": "// Flags runtime error if sel == 2'b11 (no default!)\nunique case (sel)\n  2'b00: y = in0;\n  2'b01: y = in1;\n  2'b10: y = in2;\nendcase\n\n// Priority encoder (first matching bit wins)\npriority case (1'b1)\n  req[3]: idx = 2'd3;\n  req[2]: idx = 2'd2;\n  req[1]: idx = 2'd1;\n  default: idx = 2'd0;\nendcase",
+        "trace_notes": "In the first block, `sel == 2'b11` fires a simulator violation. In the second block, `priority case (1'b1)` cleanly synthesizes a 4:2 priority encoder."
+      },
+      "pitfalls": [
+        {
+          "bad": "Writing `unique case (op) ... default: y = '0; endcase` expecting illegal opcode warnings.",
+          "fix": "Omit `default:` if you want `unique case` to catch misses, or use plain `case` with top defaults + SVA.",
+          "why": "IEEE 1800 \u00a712.5.3 specifies that `default:` satisfies the completeness check, silencing no-match warnings."
+        },
+        {
+          "bad": "Using legacy `// synopsys parallel_case` comments.",
+          "fix": "Replace with SystemVerilog `unique case` or `priority case`.",
+          "why": "Simulators ignore comments, leading to silent RTL-vs-gate mismatches."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is the difference between `unique case` and `unique0 case`?",
+          "a": "Both flag overlapping matches, but `unique case` also flags a violation if ZERO items match, whereas `unique0 case` permits zero matches."
+        },
+        {
+          "q": "Why are `// synopsys full_case` pragmas banned in modern RTL?",
+          "a": "Simulators ignore the comment while synthesis treats unmatched cases as don't-cares, creating functional mismatches between RTL and gate-level netlists."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab02_always_comb_ff_fsm.sv",
+        "task": "Implement a 4-input `priority case (1'b1)` arbiter and verify no latches are inferred.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m02_l03_q1",
+          "question": "Per IEEE 1800-2023 \u00a712.5.3, what happens if you add `default:` inside `unique case`?",
+          "options": [
+            "It causes a compile error",
+            "No-match runtime violation checks are disabled (only overlap checks remain)",
+            "Overlap checks are also disabled",
+            "It synthesizes a flip-flop"
+          ],
+          "answer_index": 1,
+          "explanation": "Because `default:` always matches, a no-match condition can never happen."
+        },
+        {
+          "id": "m02_l03_q2",
+          "question": "How does `unique0 case` differ from `unique case`?",
+          "options": [
+            "`unique0` allows overlapping branches",
+            "`unique0` only works in testbenches",
+            "`unique0` allows zero branches to match without firing a warning",
+            "`unique0` forces a `default:` branch"
+          ],
+          "answer_index": 2,
+          "explanation": "`unique0` checks mutual exclusion (at most one match) without requiring at least one match."
+        },
+        {
+          "id": "m02_l03_q3",
+          "question": "Which construct cleanly replaces `// synopsys parallel_case full_case`?",
+          "options": [
+            "`always_latch`",
+            "`casex`",
+            "`forever`",
+            "`unique case`"
+          ],
+          "answer_index": 3,
+          "explanation": "`unique case` communicates parallel-full intent to both simulation and synthesis."
+        }
+      ]
+    },
+    {
+      "id": "m02_l04",
+      "title": "2.4 Clean 2-Always & 3-Always FSM Architecture",
+      "topic_focus": "Moore vs. Mealy state machines",
+      "ieee_ref": "IEEE 1800-2023 \u00a79.2.2",
+      "verilog_vs_sv": {
+        "verilog_2001": "Single-always FSMs mix combinational next-state logic with flip-flop updates, causing accidental extra-cycle output latency.",
+        "systemverilog_2023": "Separate state register (`always_ff`) from next-state/output logic (`always_comb`), or register outputs in a 3rd `always_ff` for glitch-free timing."
+      },
+      "deep_theory": [
+        "The clean **2-always FSM** splits state storage (`always_ff`: `state <= next_state;`) from combinational transitions (`always_comb`: computes `next_state` and Moore/Mealy outputs with top-of-block defaults). For high-frequency interfaces (AXI/APB), a **3-always registered-output FSM** registers outputs from `next_state` in `always_ff` so outputs launch directly from Q-pins with zero combinational delay or glitches.",
+        "Always pair enum states with a safe recovery default (`default: next_state = ST_IDLE;`) so cosmic-ray single-event upsets or illegal encodings never lock the FSM permanently."
+      ],
+      "worked_example": {
+        "code": "typedef enum logic [1:0] { ST_IDLE, ST_SETUP, ST_ACCESS } apb_st_e;\napb_st_e state, next_state;\n\nalways_ff @(posedge pclk or negedge preset_n) begin\n  if (!preset_n) state <= ST_IDLE;\n  else           state <= next_state;\nend\n\nalways_comb begin\n  next_state = state;\n  case (state)\n    ST_IDLE:   if (psel)   next_state = ST_SETUP;\n    ST_SETUP:              next_state = ST_ACCESS;\n    ST_ACCESS: if (pready) next_state = psel ? ST_SETUP : ST_IDLE;\n    default:               next_state = ST_IDLE;\n  endcase\nend",
+        "trace_notes": "Trace: `ST_IDLE` \u2192 (`psel=1`) \u2192 `ST_SETUP` \u2192 (next cycle) \u2192 `ST_ACCESS` \u2192 stalls while `!pready` \u2192 completes when `pready=1`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Driving a Mealy output directly from an unregistered primary input onto an external bus.",
+          "fix": "Register outputs in a 3rd `always_ff` block (lookahead on `next_state`) for glitch-free timing.",
+          "why": "Combinational input-to-output paths create timing loops and glitchy handshake pins."
+        },
+        {
+          "bad": "Forgetting `next_state = state;` at the top of the combinational FSM block.",
+          "fix": "Always default `next_state = state;` first.",
+          "why": "Without it, any unhandled input condition infers a latch on `next_state`."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Compare Moore vs. Mealy FSMs in terms of latency and glitches.",
+          "a": "Moore outputs depend only on current state (glitch-free if state-encoded, 1-cycle latency). Mealy outputs depend on state + inputs (0-cycle reaction, but prone to input glitches unless registered)."
+        },
+        {
+          "q": "How do you get zero-glitch registered outputs WITHOUT adding an extra cycle of latency?",
+          "a": "Compute `next_out` combinational from `next_state` (lookahead) and register `out <= next_out` on the same clock edge as `state <= next_state`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab02_always_comb_ff_fsm.sv",
+        "task": "Complete the 2-always APB3 controller FSM and verify all state transitions in the testbench.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m02_l04_q1",
+          "question": "In a 2-always FSM, which block assigns `state <= next_state`?",
+          "options": [
+            "The combinational `always_comb` block",
+            "An `initial` block",
+            "The sequential `always_ff` block",
+            "A continuous `assign`"
+          ],
+          "answer_index": 2,
+          "explanation": "Only `always_ff` updates the state flip-flops using `<=`."
+        },
+        {
+          "id": "m02_l04_q2",
+          "question": "How does a 3-always lookahead FSM avoid adding an extra cycle of output latency?",
+          "options": [
+            "It clocks outputs on `negedge clk`",
+            "It uses blocking `=` in `always_ff`",
+            "It removes the reset signal",
+            "It registers outputs based on `next_state` on the same clock edge as `state`"
+          ],
+          "answer_index": 3,
+          "explanation": "Registering `out` from `next_state` aligns output transitions with the state change."
+        },
+        {
+          "id": "m02_l04_q3",
+          "question": "Why is `default: next_state = ST_IDLE;` important in a 3-state 2-bit FSM?",
+          "options": [
+            "Recovers safely if the unused 4th encoding (`2'b11`) is ever entered",
+            "Speeds up Verilator compilation",
+            "Eliminates the need for `always_ff`",
+            "Converts Moore to Mealy"
+          ],
+          "answer_index": 0,
+          "explanation": "2 bits have 4 states; handling the unused encoding prevents FSM lockup."
+        }
+      ]
+    },
+    {
+      "id": "m02_l05",
+      "title": "2.5 Parameterized Sync FIFO & CDC 2-FF Synchronizer",
+      "topic_focus": "Classic VLSI interview building blocks",
+      "ieee_ref": "IEEE 1800-2023 \u00a76.20 & \u00a723.2",
+      "verilog_vs_sv": {
+        "verilog_2001": "Hardcoded FIFO depths and missing `$clog2()` forced manual address-width edits.",
+        "systemverilog_2023": "Use `parameter int DEPTH`, `localparam int AW = $clog2(DEPTH)`, extra wrap bit for full/empty, and 2-FF synchronizers for CDC."
+      },
+      "deep_theory": [
+        "A **Synchronous FIFO** distinguishes **Full** from **Empty** cleanly by using `(AW+1)`-bit read/write pointers: Empty occurs when `wr_ptr == rd_ptr`, while Full occurs when the MSB wrap bits differ and the lower address bits match (`wr_ptr == {~rd_ptr[AW], rd_ptr[AW-1:0]}`).",
+        "Whenever a single-bit control signal crosses between two asynchronous clock domains (CDC), pass it through a **2-flip-flop synchronizer** clocked by the destination clock to reduce metastability MTBF exponentially. For multi-bit buses (like Async FIFO pointers), convert binary pointers to **Gray code** (`bin ^ (bin >> 1)`) so only 1 bit changes per clock before synchronizing!"
+      ],
+      "worked_example": {
+        "code": "module cdc_2ff_sync (\n  input  logic dst_clk,\n  input  logic dst_rst_n,\n  input  logic async_in,\n  output logic sync_out\n);\n  logic meta_ff;\n  always_ff @(posedge dst_clk or negedge dst_rst_n) begin\n    if (!dst_rst_n) {sync_out, meta_ff} <= 2'b00;\n    else            {sync_out, meta_ff} <= {meta_ff, async_in};\n  end\nendmodule",
+        "trace_notes": "`meta_ff` absorbs setup/hold violations on `async_in`, giving a full destination clock period to settle before `sync_out` samples it."
+      },
+      "pitfalls": [
+        {
+          "bad": "Synchronizing a multi-bit binary counter directly with 2-FF synchronizers.",
+          "fix": "Convert binary \u2192 Gray code before crossing clock domains, or use a handshake/Async FIFO.",
+          "why": "Multiple bits toggling simultaneously can settle across different cycles, creating corrupt intermediate values."
+        },
+        {
+          "bad": "Forgetting to qualify FIFO writes with `wr_en && !full` and reads with `rd_en && !empty`.",
+          "fix": "Always guard pointer increments with `!full` and `!empty`.",
+          "why": "Overwriting a full FIFO corrupts unread data and breaks pointer wrap symmetry."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why must an Async FIFO depth be a power of 2?",
+          "a": "Because Gray-code wrap-around from `2^N - 1` back to `0` changes only 1 bit when `DEPTH` is a power of 2."
+        },
+        {
+          "q": "How do you detect Full vs. Empty in a Sync FIFO using `(AW+1)`-bit pointers?",
+          "a": "Empty: `wr_ptr == rd_ptr`. Full: `(wr_ptr[AW] != rd_ptr[AW]) && (wr_ptr[AW-1:0] == rd_ptr[AW-1:0])`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab03_param_sync_fifo.sv",
+        "task": "Complete the `full`, `empty`, and pointer increment logic in `param_sync_fifo` using `$clog2(DEPTH)`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m02_l05_q1",
+          "question": "In a Sync FIFO with `(AW+1)`-bit pointers, what indicates the FIFO is FULL?",
+          "options": [
+            "All `AW+1` bits are identical",
+            "`wr_ptr` is all 1s",
+            "`rd_ptr` is all 0s",
+            "MSBs differ AND lower `AW` address bits match"
+          ],
+          "answer_index": 3,
+          "explanation": "The extra MSB tracks wrap-around parity; differing MSBs with equal lower bits means `wr_ptr` lapped `rd_ptr`."
+        },
+        {
+          "id": "m02_l05_q2",
+          "question": "Why are Async FIFO pointers converted to Gray code before crossing clock domains?",
+          "options": [
+            "Only 1 bit transitions per increment, preventing multi-bit skew corruption",
+            "Gray code uses half as many flip-flops",
+            "Gray code removes the need for a 2-FF synchronizer",
+            "Gray code is required by Verilator"
+          ],
+          "answer_index": 0,
+          "explanation": "With 1-bit transitions, metastability can only resolve to the old count or the new count\u2014never a garbage value."
+        },
+        {
+          "id": "m02_l05_q3",
+          "question": "What does `$clog2(16)` return for a 16-entry FIFO address width?",
+          "options": [
+            "`16`",
+            "`4`",
+            "`5`",
+            "`8`"
+          ],
+          "answer_index": 1,
+          "explanation": "`$clog2(16) = 4`, giving 4 address bits `[3:0]` plus 1 wrap bit `[4]` when needed."
+        }
+      ]
+    }
+  ]
+}

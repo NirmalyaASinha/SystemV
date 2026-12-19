@@ -1,0 +1,525 @@
+{
+  "version": "2.0.0",
+  "presets": {
+    "alu_8bit": {
+      "title": "8-Bit ALU Directed + Underflow Trace",
+      "time_step_ns": 5,
+      "signals": [
+        {
+          "name": "op[2:0]",
+          "type": "bus",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            5,
+            5
+          ]
+        },
+        {
+          "name": "a[7:0]",
+          "type": "bus",
+          "vals": [
+            20,
+            20,
+            255,
+            255,
+            48,
+            48,
+            5,
+            5,
+            170,
+            170,
+            3,
+            3
+          ]
+        },
+        {
+          "name": "b[7:0]",
+          "type": "bus",
+          "vals": [
+            12,
+            12,
+            2,
+            2,
+            48,
+            48,
+            16,
+            16,
+            15,
+            15,
+            2,
+            2
+          ]
+        },
+        {
+          "name": "y[7:0]",
+          "type": "bus",
+          "vals": [
+            32,
+            32,
+            1,
+            1,
+            0,
+            0,
+            245,
+            245,
+            10,
+            10,
+            12,
+            12
+          ]
+        },
+        {
+          "name": "carry",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "zero",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "apb3_wait_glitch": {
+      "title": "AMBA APB3 Wait-State Address Drift (SVA Catch @20ns)",
+      "time_step_ns": 5,
+      "signals": [
+        {
+          "name": "pclk",
+          "type": "clk"
+        },
+        {
+          "name": "preset_n",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "psel",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "penable",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "pready",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "paddr[7:0]",
+          "type": "bus",
+          "vals": [
+            0,
+            0,
+            20,
+            20,
+            24,
+            0,
+            0,
+            32,
+            32,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "pwdata",
+          "type": "bus",
+          "vals": [
+            0,
+            0,
+            165,
+            165,
+            165,
+            0,
+            0,
+            60,
+            60,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "markers": [
+        {
+          "t": 20,
+          "label": "a_addr_stable_wait FAIL: 0x14->0x18"
+        }
+      ]
+    },
+    "sync_fifo": {
+      "title": "Parameterized Sync FIFO Fill, Full & Drain",
+      "time_step_ns": 5,
+      "signals": [
+        {
+          "name": "clk",
+          "type": "clk"
+        },
+        {
+          "name": "wr_en",
+          "type": "bit",
+          "vals": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "rd_en",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "full",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "empty",
+          "type": "bit",
+          "vals": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "din",
+          "type": "bus",
+          "vals": [
+            0,
+            161,
+            178,
+            195,
+            212,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "dout",
+          "type": "bus",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            161,
+            178,
+            195,
+            212,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "axilite_handshake": {
+      "title": "AXI-Lite Read Channel Backpressure (ARVALID/ARREADY)",
+      "time_step_ns": 5,
+      "signals": [
+        {
+          "name": "aclk",
+          "type": "clk"
+        },
+        {
+          "name": "arvalid",
+          "type": "bit",
+          "vals": [
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "arready",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "rvalid",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "rready",
+          "type": "bit",
+          "vals": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "name": "araddr",
+          "type": "bus",
+          "vals": [
+            0,
+            4,
+            4,
+            4,
+            0,
+            0,
+            8,
+            12,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "cdc_2ff_sync": {
+      "title": "2-FF CDC Synchronizer Settling Latency",
+      "time_step_ns": 5,
+      "signals": [
+        {
+          "name": "dst_clk",
+          "type": "clk"
+        },
+        {
+          "name": "async_in",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "meta_ff",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "sync_out",
+          "type": "bit",
+          "vals": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}

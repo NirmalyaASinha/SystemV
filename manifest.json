@@ -1,0 +1,52 @@
+{
+  "product": "sv.learnvlsi.in",
+  "version": "1.0.0-starter",
+  "design_system": "learnvlsi-v5-light-emerald",
+  "pricing": {
+    "currency_default": "INR",
+    "sv_semester_inr": 299,
+    "sv_semester_usd": 14,
+    "bundle_semester_inr": 499,
+    "bundle_semester_usd": 19
+  },
+  "tracks": [
+    {
+      "id": "runnable-verilator",
+      "badge": "Runnable Live",
+      "engine": "Verilator 5.050+ / cocotb",
+      "description": "Compiles and simulates live inside rootless Podman with FST waveforms and mutant auto-grading."
+    },
+    {
+      "id": "industry-sv-standard",
+      "badge": "Industry Standard",
+      "engine": "Slang IEEE 1800-2023 + Guided Trace",
+      "description": "Full IEEE 1800-2023 semantic checking for commercial UVM/SVA constructs with interactive execution trace."
+    }
+  ],
+  "labs": [
+    {
+      "id": "lab01",
+      "title": "Latch-Free 8-bit ALU (always_comb & enum)",
+      "module": "Module 1 · Synthesizable SV RTL",
+      "track": "runnable-verilator",
+      "access": "free-no-login",
+      "files": ["labs/lab01_always_comb_alu.sv", "labs/lab01_tb.sv"]
+    },
+    {
+      "id": "lab02",
+      "title": "APB3 Interface & Modports",
+      "module": "Module 2 · SV Testbenches & Interfaces",
+      "track": "runnable-verilator",
+      "access": "free-signup",
+      "files": ["labs/lab02_apb3_interface.sv"]
+    },
+    {
+      "id": "lab03",
+      "title": "APB3 Protocol Assertions (SVA)",
+      "module": "Module 5 · SystemVerilog Assertions",
+      "track": "industry-sv-standard",
+      "access": "pro-semester",
+      "files": ["labs/lab03_sva_handshake.sv"]
+    }
+  ]
+}

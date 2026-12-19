@@ -1,0 +1,25 @@
+{
+  "name": "systemv-backend",
+  "version": "2.0.0",
+  "description": "SystemV (sv.learnvlsi.in) 100% Cloud Firestore Backend API, Course Content CMS, Pro Approval Engine, Firebase Auth & Gemini AI Tutor",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "check": "node --check src/server.js src/config/env.js src/config/mongo.js src/config/firebase.js src/services/userStore.js src/services/contentStore.js src/services/geminiService.js src/middleware/auth.js src/middleware/rateLimit.js src/routes/content.js src/routes/users.js src/routes/ai.js src/routes/admin.js src/routes/billing.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^13.0.2",
+    "helmet": "^8.0.0",
+    "mongodb": "^7.10.1"
+  }
+}

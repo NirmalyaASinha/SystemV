@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+*.env
+.env.*
+!.env.example
+secrets/
+*service-account*.json
+*serviceAccount*.json
+
+# Dependencies & runtime
+node_modules/
+logs/
+*.log
+
+# Archives & backups
+*.zip
+.backups/
+Caddyfile.*
+
+# OS metadata
+.DS_Store
+Thumbs.db

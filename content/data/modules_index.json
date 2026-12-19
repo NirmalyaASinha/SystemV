@@ -1,0 +1,131 @@
+{
+  "version": "2.0.0",
+  "total_modules": 8,
+  "total_lessons": 40,
+  "modules": [
+    {
+      "id": "m01",
+      "num": "Module 1",
+      "title": "SystemVerilog Data Types, 4-State Logic & Arrays",
+      "track": "rtl",
+      "tier": "free",
+      "exec_tag": "runnable-verilator",
+      "est_hours": 4.5,
+      "overview": "Eliminate Verilog reg/wire ambiguity, master 4-state vs. 2-state semantics, packages, strongly-typed enums, packed/unpacked structs, and dynamic/associative/queue containers for verification.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab01_types_alu_pkg.sv",
+        "lab01_tb.sv"
+      ],
+      "data_file": "data/modules/m01_sv_data_types_arrays.json"
+    },
+    {
+      "id": "m02",
+      "num": "Module 2",
+      "title": "Procedural Blocks, Latch-Free RTL & FSM Design",
+      "track": "rtl",
+      "tier": "free",
+      "exec_tag": "runnable-verilator",
+      "est_hours": 5.0,
+      "overview": "Write silicon-ready combinational and sequential RTL using always_comb, always_ff, always_latch, unique/priority case, synchronous vs. asynchronous resets, and clean 2-always FSMs.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab02_always_comb_ff_fsm.sv",
+        "lab03_param_sync_fifo.sv"
+      ],
+      "data_file": "data/modules/m02_procedural_blocks_rtl.json"
+    },
+    {
+      "id": "m03",
+      "num": "Module 3",
+      "title": "Interfaces, Modports, Clocking Blocks & Virtual Interfaces",
+      "track": "rtl",
+      "tier": "pro",
+      "exec_tag": "runnable-verilator",
+      "est_hours": 4.5,
+      "overview": "Architect modular SoC buses using parameterized SystemVerilog interfaces, directional modports, race-free clocking blocks, and virtual interfaces bridging static RTL to dynamic OOP testbenches.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab04_apb3_interface.sv",
+        "lab05_apb3_slave.sv"
+      ],
+      "data_file": "data/modules/m03_interfaces_modports_clocking.json"
+    },
+    {
+      "id": "m04",
+      "num": "Module 4",
+      "title": "SystemVerilog Assertions (SVA) & Formal Protocol Checking",
+      "track": "dv",
+      "tier": "pro",
+      "exec_tag": "industry-sv-standard",
+      "est_hours": 5.5,
+      "overview": "Write airtight immediate and concurrent SVA protocol checkers using |->, |=>, cycle ranges ##[m:n], repetition [*m:n], $stable/$rose/$past, local variables, cover property, and non-invasive bind.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab06_sva_apb3_checker.sv",
+        "lab07_sva_axilite_checker.sv"
+      ],
+      "data_file": "data/modules/m04_sva_assertions.json"
+    },
+    {
+      "id": "m05",
+      "num": "Module 5",
+      "title": "OOP & Class-Based Verification Architecture",
+      "track": "dv",
+      "tier": "pro",
+      "exec_tag": "industry-sv-standard",
+      "est_hours": 5.0,
+      "overview": "Build modular, reusable verification environments with transaction classes, deep copy, virtual polymorphism, parameterized mailboxes, semaphores, and concurrent fork..join threads.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab08_oop_txn_mailbox.sv"
+      ],
+      "data_file": "data/modules/m05_oop_verification.json"
+    },
+    {
+      "id": "m06",
+      "num": "Module 6",
+      "title": "Constrained Randomization & Stimulus Generation",
+      "track": "dv",
+      "tier": "pro",
+      "exec_tag": "industry-sv-standard",
+      "est_hours": 5.0,
+      "overview": "Generate legal, high-coverage corner-case stimulus automatically using rand/randc, weighted dist (:= vs :/), inside, soft constraints, solve..before, pre/post_randomize, and reproducible seeds.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab09_constrained_rand.sv"
+      ],
+      "data_file": "data/modules/m06_constrained_randomization.json"
+    },
+    {
+      "id": "m07",
+      "num": "Module 7",
+      "title": "Functional Coverage, Cross Bins & Tapeout Signoff",
+      "track": "dv",
+      "tier": "pro",
+      "exec_tag": "industry-sv-standard",
+      "est_hours": 4.5,
+      "overview": "Prove verification completeness against the specification using covergroups, explicit bins, ignore/illegal bins, transition bins, iff guards, cross coverage, and systematic hole closure.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab10_func_coverage.sv"
+      ],
+      "data_file": "data/modules/m07_functional_coverage.json"
+    },
+    {
+      "id": "m08",
+      "num": "Module 8",
+      "title": "UVM-Lite & Industry Testbench Architecture",
+      "track": "dv",
+      "tier": "pro",
+      "exec_tag": "industry-sv-standard",
+      "est_hours": 5.5,
+      "overview": "Master production UVM (IEEE 1800.2): uvm_sequence_item, Sequencer/Driver/Monitor Agents, uvm_analysis_port Scoreboards, uvm_config_db, Phases & Objections, and Factory Overrides.",
+      "lesson_count": 5,
+      "paired_labs": [
+        "lab11_uvm_lite_apb.sv"
+      ],
+      "data_file": "data/modules/m08_uvm_lite_architecture.json"
+    }
+  ]
+}

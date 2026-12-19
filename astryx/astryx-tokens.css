@@ -1,0 +1,203 @@
+/* =========================================================================
+       META ASTRYX DESIGN SYSTEM — SEMANTIC TOKEN LAYER
+       Aligned with @astryxdesign/core & @astryxdesign/theme-{matcha,neutral,stone,gothic}
+       ========================================================================= */
+    :root,
+    html[data-astryx-theme="matcha"] {
+      /* Astryx Semantic Color Tokens (Matcha / SystemV Emerald Default) */
+      --color-background-canvas: #f3faf7;
+      --color-background-surface: rgba(255, 255, 255, 0.90);
+      --color-background-surface-solid: #ffffff;
+      --color-background-surface-alt: #ebf5f0;
+      --color-border-subtle: #d6eae0;
+      --color-border-strong: #b4d6c5;
+      --color-text-primary: #0f172a;
+      --color-text-secondary: #475569;
+      --color-accent: #047857;
+      --color-accent-bright: #10b981;
+      --color-accent-hover: #065f46;
+      --color-accent-soft: #ecfdf5;
+      --color-accent-border: #a7f3d0;
+      --color-status-warning: #b45309;
+      --color-status-warning-soft: #fffbeb;
+      --color-status-warning-border: #fde68a;
+      --color-status-negative: #be123c;
+      --color-status-negative-soft: #fff1f2;
+      --color-status-negative-border: #fecdd3;
+      --color-status-info: #0369a1;
+      --color-status-info-soft: #f0f9ff;
+      --color-status-info-border: #bae6fd;
+      --color-orb-1: #a7f3d0;
+      --color-orb-2: #99f6e4;
+
+      /* Astryx Spacing, Radius, Elevation, Motion & Typography Tokens */
+      --spacing-1: 4px;
+      --spacing-2: 8px;
+      --spacing-3: 12px;
+      --spacing-4: 16px;
+      --spacing-5: 20px;
+      --spacing-6: 24px;
+      --radius-element: 8px;
+      --radius-content: 12px;
+      --radius-container: 16px;
+      --radius-rounded: 999px;
+      --elevation-base: 0 2px 8px rgba(4, 120, 87, 0.06);
+      --elevation-hover: 0 14px 36px rgba(15, 23, 42, 0.09);
+      --transition-fast: 0.15s;
+      --transition-normal: 0.22s;
+      --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+      --font-family-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-family-code: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      /* Backwards-compatible aliases bound to Astryx semantic tokens */
+      --bg: var(--color-background-canvas);
+      --surface: var(--color-background-surface);
+      --surface-solid: var(--color-background-surface-solid);
+      --surface-alt: var(--color-background-surface-alt);
+      --border: var(--color-border-subtle);
+      --border-strong: var(--color-border-strong);
+      --text: var(--color-text-primary);
+      --muted: var(--color-text-secondary);
+      --emerald: var(--color-accent);
+      --emerald-bright: var(--color-accent-bright);
+      --emerald-hover: var(--color-accent-hover);
+      --emerald-soft: var(--color-accent-soft);
+      --emerald-border: var(--color-accent-border);
+      --amber: var(--color-status-warning);
+      --amber-soft: var(--color-status-warning-soft);
+      --amber-border: var(--color-status-warning-border);
+      --rose: var(--color-status-negative);
+      --rose-soft: var(--color-status-negative-soft);
+      --rose-border: var(--color-status-negative-border);
+      --sky: var(--color-status-info);
+      --sky-soft: var(--color-status-info-soft);
+      --sky-border: var(--color-status-info-border);
+      --editor-bg: #ffffff;
+      --editor-text: #0f172a;
+      --editor-gutter: #f8fafc;
+      --orb-1: var(--color-orb-1);
+      --orb-2: var(--color-orb-2);
+      --shadow-sm: var(--elevation-base);
+      --shadow: var(--elevation-hover);
+      --font-sans: var(--font-family-body);
+      --font-mono: var(--font-family-code);
+      --editor-font-size: 13px;
+      --editor-tab-size: 2;
+    }
+
+    html[data-theme="dark"][data-astryx-theme="matcha"],
+    html[data-theme="dark"] {
+      --color-background-canvas: #071019;
+      --color-background-surface: rgba(15, 23, 38, 0.88);
+      --color-background-surface-solid: #0f1726;
+      --color-background-surface-alt: #162235;
+      --color-border-subtle: #23334c;
+      --color-border-strong: #32496b;
+      --color-text-primary: #f1f5f9;
+      --color-text-secondary: #94a3b8;
+      --color-accent: #10b981;
+      --color-accent-bright: #34d399;
+      --color-accent-hover: #059669;
+      --color-accent-soft: rgba(16, 185, 129, 0.14);
+      --color-accent-border: rgba(52, 211, 153, 0.35);
+      --color-status-warning: #fbbf24;
+      --color-status-warning-soft: rgba(251, 191, 36, 0.14);
+      --color-status-warning-border: rgba(251, 191, 36, 0.32);
+      --color-status-negative: #fb7185;
+      --color-status-negative-soft: rgba(251, 113, 133, 0.14);
+      --color-status-negative-border: rgba(251, 113, 133, 0.32);
+      --color-status-info: #38bdf8;
+      --color-status-info-soft: rgba(56, 189, 248, 0.14);
+      --color-status-info-border: rgba(56, 189, 248, 0.32);
+      --editor-bg: #09111e;
+      --editor-text: #e2e8f0;
+      --editor-gutter: #0d1726;
+      --color-orb-1: #064e3b;
+      --color-orb-2: #115e59;
+      --elevation-base: 0 2px 10px rgba(0, 0, 0, 0.28);
+      --elevation-hover: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Astryx Preset: @astryxdesign/theme-neutral (Crisp Slate & Cobalt) */
+    html[data-astryx-theme="neutral"][data-theme="light"] {
+      --color-background-canvas: #f4f6fa;
+      --color-background-surface-alt: #eef2f7;
+      --color-border-subtle: #dbe2ec;
+      --color-border-strong: #bac6d8;
+      --color-accent: #1d4ed8;
+      --color-accent-bright: #3b82f6;
+      --color-accent-hover: #1e40af;
+      --color-accent-soft: #eff6ff;
+      --color-accent-border: #bfdbfe;
+      --color-orb-1: #bfdbfe;
+      --color-orb-2: #c7d2fe;
+    }
+    html[data-astryx-theme="neutral"][data-theme="dark"] {
+      --color-background-canvas: #090d16;
+      --color-background-surface: rgba(17, 24, 39, 0.90);
+      --color-background-surface-solid: #111827;
+      --color-background-surface-alt: #1a2438;
+      --color-border-subtle: #263248;
+      --color-border-strong: #3a4b68;
+      --color-accent: #3b82f6;
+      --color-accent-bright: #60a5fa;
+      --color-accent-hover: #2563eb;
+      --color-accent-soft: rgba(59, 130, 246, 0.16);
+      --color-accent-border: rgba(96, 165, 250, 0.36);
+      --color-orb-1: #1e3a8a;
+      --color-orb-2: #312e81;
+    }
+
+    /* Astryx Preset: @astryxdesign/theme-stone (Warm Sandstone & Copper) */
+    html[data-astryx-theme="stone"][data-theme="light"] {
+      --color-background-canvas: #faf8f5;
+      --color-background-surface-alt: #f2ede6;
+      --color-border-subtle: #e5ddd2;
+      --color-border-strong: #cfc2b2;
+      --color-accent: #9a3412;
+      --color-accent-bright: #ea580c;
+      --color-accent-hover: #7c2d12;
+      --color-accent-soft: #fff7ed;
+      --color-accent-border: #fed7aa;
+      --color-orb-1: #fed7aa;
+      --color-orb-2: #fde68a;
+    }
+    html[data-astryx-theme="stone"][data-theme="dark"] {
+      --color-background-canvas: #120f0d;
+      --color-background-surface: rgba(28, 24, 21, 0.90);
+      --color-background-surface-solid: #1c1815;
+      --color-background-surface-alt: #27211d;
+      --color-border-subtle: #3a312b;
+      --color-border-strong: #52453c;
+      --color-accent: #f97316;
+      --color-accent-bright: #fb923c;
+      --color-accent-hover: #ea580c;
+      --color-accent-soft: rgba(249, 115, 22, 0.16);
+      --color-accent-border: rgba(251, 146, 60, 0.36);
+      --color-orb-1: #7c2d12;
+      --color-orb-2: #78350f;
+    }
+
+    /* Astryx Preset: @astryxdesign/theme-gothic (Dark-Only High-Contrast Noir) */
+    html[data-astryx-theme="gothic"] {
+      --color-background-canvas: #050507;
+      --color-background-surface: rgba(14, 14, 19, 0.92);
+      --color-background-surface-solid: #0e0e13;
+      --color-background-surface-alt: #181822;
+      --color-border-subtle: #282838;
+      --color-border-strong: #41415a;
+      --color-text-primary: #f8fafc;
+      --color-text-secondary: #a1a1b5;
+      --color-accent: #a855f7;
+      --color-accent-bright: #c084fc;
+      --color-accent-hover: #9333ea;
+      --color-accent-soft: rgba(168, 85, 247, 0.16);
+      --color-accent-border: rgba(192, 132, 252, 0.38);
+      --editor-bg: #08080c;
+      --editor-text: #f1f5f9;
+      --editor-gutter: #0f0f17;
+      --color-orb-1: #581c87;
+      --color-orb-2: #312e81;
+      --elevation-base: 0 2px 12px rgba(0, 0, 0, 0.5);
+      --elevation-hover: 0 18px 44px rgba(0, 0, 0, 0.65);
+    }

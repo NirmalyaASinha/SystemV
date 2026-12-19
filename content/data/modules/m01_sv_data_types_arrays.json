@@ -1,0 +1,432 @@
+{
+  "id": "m01",
+  "num": "Module 1",
+  "slug": "sv_data_types_arrays",
+  "title": "SystemVerilog Data Types, 4-State Logic & Arrays",
+  "track": "rtl",
+  "tier": "free",
+  "exec_tag": "runnable-verilator",
+  "est_hours": 4.5,
+  "overview": "Eliminate Verilog reg/wire ambiguity, master 4-state vs. 2-state semantics, packages, strongly-typed enums, packed/unpacked structs, and dynamic/associative/queue containers for verification.",
+  "paired_labs": [
+    "lab01_types_alu_pkg.sv",
+    "lab01_tb.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m01_l01",
+      "title": "1.1 4-State logic vs. 2-State bit & Multi-Driver wire",
+      "topic_focus": "Signal types & X-propagation",
+      "ieee_ref": "IEEE 1800-2023 \u00a76.11",
+      "verilog_vs_sv": {
+        "verilog_2001": "Must choose `reg` inside always blocks and `wire` for assign/module outputs; easy to trigger cryptic port errors.",
+        "systemverilog_2023": "`logic` unifies single-driver RTL nets (procedural OR continuous); `wire` is reserved strictly for multi-driver/tri-state nets."
+      },
+      "deep_theory": [
+        "In IEEE 1800-2023, `logic` is a 4-state data type (`0`, `1`, `X`, `Z`) that can be driven by either a single continuous `assign`, a single procedural block (`always_comb`/`always_ff`), or a single submodule output port. Preserving `X` (unknown) and `Z` (high-impedance) is vital in RTL verification because uninitialized flip-flops or missing reset branches immediately surface as `X` instead of silently defaulting to `0`.",
+        "By contrast, 2-state types (`bit`, `int`, `byte`, `shortint`, `longint`) default to `0` and run faster in software simulators\u2014making them ideal for testbench loop indices, transaction counters, and scoreboard tables, but dangerous in RTL where `X`-optimism can mask silicon reset bugs. Note: Verilator is a 2-state simulator by default (unless paired with `--x-initial unique` or a 4-state simulator like Icarus `-g2012`)."
+      ],
+      "worked_example": {
+        "code": "module data_types_demo (\n  input  logic       clk,\n  input  logic       rst_n,\n  input  logic [7:0] din,\n  output logic [7:0] dout,\n  inout  wire  [7:0] ext_pad // Multi-driver requires wire\n);\n  bit [3:0] sim_cycle_cnt;   // 2-state: starts at 0\n  logic     oe_n;\n\n  assign ext_pad = (!oe_n) ? dout : 8'hZZ;\n\n  always_ff @(posedge clk or negedge rst_n) begin\n    if (!rst_n) dout <= 8'h00;\n    else        dout <= din;\n  end\nendmodule",
+        "trace_notes": "When `oe_n == 1'b1`, `ext_pad` is driven to `8'hZZ`, allowing an external agent to drive the shared bus without contention. Attempting to declare `ext_pad` as `logic` triggers a multi-driver compilation error."
+      },
+      "pitfalls": [
+        {
+          "bad": "Driving `logic bus;` from two separate `always_comb` blocks.",
+          "fix": "Keep exactly one driver per `logic` variable, or use `wire` for tri-state nets.",
+          "why": "IEEE 1800 enforces single-driver semantics on `logic` variables to catch accidental bus contention at compile time."
+        },
+        {
+          "bad": "Using `bit [7:0] state;` in RTL state machines.",
+          "fix": "Always use `logic` (4-state) for synthesizable RTL registers.",
+          "why": "2-state `bit` initializes to `0`, hiding missing reset connections during 4-state gate/RTL simulation."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Can `logic` completely replace `wire` in SystemVerilog RTL?",
+          "a": "No. `logic` only supports a single driver. Tri-state `inout` ports and resolved multi-driver buses still require `wire`."
+        },
+        {
+          "q": "Why does `int` default to signed 32-bit 2-state while `integer` is 4-state?",
+          "a": "`integer` is legacy Verilog 4-state signed 32-bit (initializes to `X`), whereas `int` is SystemVerilog 2-state signed 32-bit (initializes to `0`)."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab01_types_alu_pkg.sv",
+        "task": "Audit all ports in `alu_8bit`, replace any `bit` RTL ports with `logic`, and verify zero multi-driver warnings in Slang Lint.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m01_l01_q1",
+          "question": "When is `wire` still mandatory instead of `logic` in SystemVerilog?",
+          "options": [
+            "Whenever a signal is assigned inside `always_comb`",
+            "For buses wider than 32 bits",
+            "When a net has multiple concurrent drivers (e.g., tri-state `inout`)",
+            "Inside `package` declarations"
+          ],
+          "answer_index": 2,
+          "explanation": "Resolved nets like `wire` are required whenever multiple drivers contend on the same net."
+        },
+        {
+          "id": "m01_l01_q2",
+          "question": "What value does a 2-state `bit [7:0]` initialize to at time 0?",
+          "options": [
+            "`8'hXX`",
+            "`8'hZZ`",
+            "`8'hFF`",
+            "`8'h00`"
+          ],
+          "answer_index": 3,
+          "explanation": "All 2-state types (`bit`, `int`, `byte`) initialize to `0`, unlike 4-state `logic` which initializes to `X`."
+        },
+        {
+          "id": "m01_l01_q3",
+          "question": "Why is 2-state `bit` discouraged for synthesizable RTL flip-flops?",
+          "options": [
+            "It masks uninitialized reset bugs by defaulting to `0` instead of `X`",
+            "Synthesis tools cannot map `bit` to standard cells",
+            "`bit` cannot be used in `always_ff`",
+            "`bit` forces asynchronous resets"
+          ],
+          "answer_index": 0,
+          "explanation": "Using 4-state `logic` lets simulation propagate `X` when a register lacks a reset."
+        }
+      ]
+    },
+    {
+      "id": "m01_l02",
+      "title": "1.2 Packages, Compilation Units ($unit) & Typedef Enums",
+      "topic_focus": "Namespaces & strongly-typed FSM states",
+      "ieee_ref": "IEEE 1800-2023 \u00a76.19 & \u00a726.3",
+      "verilog_vs_sv": {
+        "verilog_2001": "Global `` `define `` text macros and `localparam` integers leak across files and show raw hex digits in waveforms.",
+        "systemverilog_2023": "`package` scopes shared types cleanly; `typedef enum logic [N:0]` enforces type safety and displays symbolic names in FST/VCD waveforms."
+      },
+      "deep_theory": [
+        "In large SoC designs, `` `include `` and `` `define `` create fragile compile-order dependencies. SystemVerilog `package` blocks encapsulate `typedef`, `parameter`, `localparam`, functions, and classes into an explicit namespace imported via `import alu_pkg::*;` inside each module header.",
+        "Enumerated types (`typedef enum logic [2:0]`) prevent silent width/encoding bugs: you cannot assign an arbitrary integer to an enum variable without an explicit static cast (`alu_op_e'(raw_bits)`). Furthermore, built-in enum methods like `.first()`, `.next()`, `.last()`, `.num()`, and `.name()` make self-checking testbenches dramatically cleaner."
+      ],
+      "worked_example": {
+        "code": "package alu_pkg;\n  typedef enum logic [2:0] {\n    ALU_ADD = 3'b000,\n    ALU_SUB = 3'b001,\n    ALU_AND = 3'b010,\n    ALU_OR  = 3'b011,\n    ALU_XOR = 3'b100,\n    ALU_SLL = 3'b101\n  } alu_op_e;\nendpackage\n\nmodule op_logger import alu_pkg::*; (input alu_op_e op);\n  always_comb $display(\"Active op = %s (%0d)\", op.name(), op);\nendmodule",
+        "trace_notes": "`op.name()` prints `\"ALU_ADD\"` instead of `0`. Importing `alu_pkg::*` in the module header keeps `$unit` clean for separate compilation."
+      },
+      "pitfalls": [
+        {
+          "bad": "Putting `import alu_pkg::*;` at the top of a `.sv` file outside any module.",
+          "fix": "Place `import alu_pkg::*;` inside the module header (`module foo import alu_pkg::*; (...)`).",
+          "why": "Top-level imports pollute `$unit` and cause silent symbol collisions when compiling multiple files together."
+        },
+        {
+          "bad": "Declaring `typedef enum { IDLE, RUN, DONE } state_e;` without a base type.",
+          "fix": "Always specify explicit 4-state width: `typedef enum logic [1:0] { ... } state_e;`.",
+          "why": "Default enum base type is 32-bit 2-state `int`, wasting bits and losing `X` propagation in simulation."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is the default base data type of an enum if you omit `logic [N:0]`?",
+          "a": "32-bit signed 2-state `int` (IEEE 1800-2023 \u00a76.19). Always specify `logic [W-1:0]` in RTL."
+        },
+        {
+          "q": "How do you safely convert a 3-bit `logic [2:0] raw` into `alu_op_e`?",
+          "a": "Use dynamic `$cast(op, raw)` in testbenches (returns 0 if `raw` is not a legal enum value) or static `alu_op_e'(raw)` when range is already verified."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab01_types_alu_pkg.sv",
+        "task": "Extend `alu_op_e` with `ALU_SRL = 3'b110` and `ALU_NOR = 3'b111` inside `alu_pkg`, then iterate through all ops using `.first()` and `.next()`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m01_l02_q1",
+          "question": "What is the default underlying type of `typedef enum {S0, S1} st_e;`?",
+          "options": [
+            "1-bit 4-state `logic`",
+            "8-bit unsigned `byte`",
+            "Synthesizer-chosen one-hot vector",
+            "32-bit signed 2-state `int`"
+          ],
+          "answer_index": 3,
+          "explanation": "Without an explicit base type, IEEE 1800 defaults enums to 32-bit `int`."
+        },
+        {
+          "id": "m01_l02_q2",
+          "question": "Why is `import pkg::*;` inside a module header preferred over file scope?",
+          "options": [
+            "Prevents `$unit` namespace collisions across separate compilation units",
+            "Allows synthesis tools to optimize away unused wires",
+            "Makes all signals 2-state automatically",
+            "Required by Verilator to enable FST dumps"
+          ],
+          "answer_index": 0,
+          "explanation": "File-scope imports pollute `$unit` and cause name conflicts in multi-file builds."
+        },
+        {
+          "id": "m01_l02_q3",
+          "question": "Which enum method returns the string label of the current state for `$display`?",
+          "options": [
+            "`.str()`",
+            "`.name()`",
+            "`.label()`",
+            "`.to_string()`"
+          ],
+          "answer_index": 1,
+          "explanation": "`.name()` is the IEEE 1800 built-in enum method returning the symbolic identifier string."
+        }
+      ]
+    },
+    {
+      "id": "m01_l03",
+      "title": "1.3 Packed vs. Unpacked Structs & Unions",
+      "topic_focus": "Bit-accurate hardware packets",
+      "ieee_ref": "IEEE 1800-2023 \u00a77.2",
+      "verilog_vs_sv": {
+        "verilog_2001": "Manual bit-slicing (`pkt[15:12]`, `pkt[11:4]`, `pkt[0]`) leads to off-by-one bugs whenever a field width changes.",
+        "systemverilog_2023": "`typedef struct packed` guarantees contiguous MSB-to-LSB hardware layout so fields are accessed by name AND sliced as a single vector."
+      },
+      "deep_theory": [
+        "A `packed` struct packs its members tightly into a single contiguous bit vector from MSB (first declared field) to LSB (last declared field). You can pass it through a module port, store it inside a FIFO memory, assign `'0` to clear every field simultaneously, and slice it directly (`pkt[7:0]`).",
+        "An `unpacked` struct (omitting `packed`) allows non-integral members like `string`, `real`, or dynamic queues\u2014making it useful for testbench metadata, but its bit layout is tool-dependent and it cannot be directly assigned to a raw bit vector without streaming operators (`{>>{...}}`)."
+      ],
+      "worked_example": {
+        "code": "typedef struct packed {\n  logic [3:0] opcode; // bits [12:9]\n  logic [7:0] addr;   // bits [8:1]\n  logic       valid;  // bit  [0]\n} req_pkt_t;\n\nreq_pkt_t pkt;\nlogic [12:0] raw_bus;\nalways_comb begin\n  pkt     = '{opcode: 4'hA, addr: 8'h24, valid: 1'b1};\n  raw_bus = pkt; // Direct contiguous assignment\nend",
+        "trace_notes": "`raw_bus` receives `13'b1010_0010_0100_1` (`opcode` at MSB `[12:9]`, `valid` at LSB `[0]`)."
+      },
+      "pitfalls": [
+        {
+          "bad": "Declaring a `string` or dynamic array inside a `struct packed`.",
+          "fix": "Use only integral/packed types inside `struct packed`; use unpacked `struct` or `class` for strings.",
+          "why": "Packed structs must have a fixed compile-time bit width."
+        },
+        {
+          "bad": "Assuming the first field of a `struct packed` is at bit `[0]`.",
+          "fix": "Remember: the FIRST declared field occupies the MSB, and the LAST field occupies LSB `[0]`.",
+          "why": "Wrong MSB/LSB assumptions silently scramble bus wire connections."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Which bit position does the first field of a `struct packed` occupy?",
+          "a": "The Most Significant Bits (MSB); the last field occupies bit `[0]` (LSB)."
+        },
+        {
+          "q": "How do you zero-initialize all fields of a packed struct cleanly?",
+          "a": "Assign `'0` (fill literal) or `'{default:'0}`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab01_types_alu_pkg.sv",
+        "task": "Pack `carry_borrow`, `zero`, and a new `overflow` bit into `alu_flags_t` and verify total bit width with `$bits(alu_flags_t)`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m01_l03_q1",
+          "question": "In `struct packed { logic [3:0] a; logic b; }`, which bit is `b`?",
+          "options": [
+            "Bit `[0]` (LSB)",
+            "Bit `[4]` (MSB)",
+            "Tool-defined",
+            "Bit `[3]`"
+          ],
+          "answer_index": 0,
+          "explanation": "Packed structs lay out fields from MSB (first field) down to LSB (last field)."
+        },
+        {
+          "id": "m01_l03_q2",
+          "question": "Which member type is ILLEGAL inside a `struct packed`?",
+          "options": [
+            "`logic [7:0]`",
+            "`string`",
+            "A nested `struct packed`",
+            "A `typedef enum logic [1:0]`"
+          ],
+          "answer_index": 1,
+          "explanation": "`string` has dynamic length and is not an integral packed type."
+        },
+        {
+          "id": "m01_l03_q3",
+          "question": "What does `$bits(req_pkt_t)` return for a packed struct with 4-bit, 8-bit, and 1-bit fields?",
+          "options": [
+            "`3`",
+            "`32`",
+            "`13`",
+            "`16`"
+          ],
+          "answer_index": 2,
+          "explanation": "`$bits()` returns the exact total packed bit width: 4 + 8 + 1 = 13."
+        }
+      ]
+    },
+    {
+      "id": "m01_l04",
+      "title": "1.4 Packed/Unpacked Arrays, Queues & Associative Arrays",
+      "topic_focus": "Memories & verification containers",
+      "ieee_ref": "IEEE 1800-2023 \u00a77.4\u2013\u00a77.10",
+      "verilog_vs_sv": {
+        "verilog_2001": "Only fixed-size arrays existed; modeling sparse 4 GB memories or variable-length FIFOs in testbenches required huge static arrays.",
+        "systemverilog_2023": "Packed arrays slice bit-fields; unpacked arrays model SRAMs; queues (`[$]`), dynamic (`[]`), and associative arrays (`[key_t]`) power scoreboards."
+      },
+      "deep_theory": [
+        "Dimensions to the LEFT of the signal name are **packed** (contiguous bits inside one word), while dimensions to the RIGHT are **unpacked** (array of separate words/entries). For example, `logic [3:0][7:0] word32 [0:255];` is an unpacked 256-entry SRAM where each entry is a 32-bit packed vector split into four 8-bit bytes (`word32[i][2]` selects byte 2 of entry `i`).",
+        "In verification, **queues** (`apb_txn q[$];` with `push_back`/`pop_front`) model reference FIFOs in O(1), **dynamic arrays** (`int arr[];` allocated with `new[N]`) model variable burst payloads, and **associative arrays** (`logic [31:0] ref_mem [logic [31:0]];`) model giant 4 GB address spaces using memory only for written addresses."
+      ],
+      "worked_example": {
+        "code": "logic [3:0][7:0] mem [0:15];   // 16 words x 4 bytes (packed)\nint              q[$];         // Queue (FIFO)\nlogic [31:0]     sparse [int]; // Associative array (scoreboard)\n\ninitial begin\n  q.push_back(42);\n  sparse[32'hFFFF_0004] = 32'hDEAD_BEEF;\n  if (sparse.exists(32'hFFFF_0004))\n    $display(\"Hit! q=%0d\", q.pop_front());\nend",
+        "trace_notes": "`sparse` allocates only 1 entry instead of 4 GB of RAM, and `sparse.exists(addr)` checks whether an address was ever written."
+      },
+      "pitfalls": [
+        {
+          "bad": "Using a fixed array `logic [31:0] ref_mem [0:2**30-1];` in a scoreboard.",
+          "fix": "Use an associative array `logic [31:0] ref_mem [logic [31:0]];`.",
+          "why": "A 4 GB static array immediately crashes student laptops and CI containers with OOM."
+        },
+        {
+          "bad": "Confusing packed `[7:0]` (left) with unpacked `[0:7]` (right) when slicing.",
+          "fix": "Remember: Left of identifier = packed (sub-word bits/bytes); Right = unpacked (array elements).",
+          "why": "Swapping packed/unpacked breaks bit-slicing and synthesis RAM inference."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Which array type should you use to model a 64-bit address space in a UVM scoreboard?",
+          "a": "An associative array (`logic [63:0] mem [logic [63:0]];`), because it allocates storage only for accessed addresses."
+        },
+        {
+          "q": "How do you implement a bounded FIFO of size 8 with a SystemVerilog queue?",
+          "a": "Declare `logic [7:0] q[$:7];` (bounded queue) or check `q.size() < 8` before `q.push_back(item)`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab05_oop_txn_mailbox.sv",
+        "task": "Add an associative array `ref_mem` and a queue `exp_q[$]` to track expected writes in the verification testbench.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m01_l04_q1",
+          "question": "Which container allocates memory only for keys that are actually written?",
+          "options": [
+            "Fixed unpacked array (`int mem [0:1023]`)",
+            "Associative array (`int mem [int]`)",
+            "Packed 2D array (`logic [7:0][7:0] a`)",
+            "Dynamic array (`int mem[]`)"
+          ],
+          "answer_index": 1,
+          "explanation": "Associative arrays act like hash maps, ideal for sparse address spaces."
+        },
+        {
+          "id": "m01_l04_q2",
+          "question": "In `logic [3:0][7:0] cache_line [0:63];`, how many entries are in the unpacked dimension?",
+          "options": [
+            "`4` entries, each 64 bits wide",
+            "`32` entries, each 64 bits wide",
+            "`64` entries, each 32 bits wide",
+            "`256` entries, each 8 bits wide"
+          ],
+          "answer_index": 2,
+          "explanation": "`[0:63]` on the right is the 64-entry unpacked array; `[3:0][7:0]` on the left is 4\u00d78 = 32 packed bits."
+        },
+        {
+          "id": "m01_l04_q3",
+          "question": "Which queue methods implement FIFO (First-In, First-Out) behavior?",
+          "options": [
+            "`push_back()` and `pop_back()`",
+            "`push_front()` and `pop_front()`",
+            "`insert()` and `sort()`",
+            "`push_back()` and `pop_front()`"
+          ],
+          "answer_index": 3,
+          "explanation": "Enqueue at the tail (`push_back`) and dequeue from the head (`pop_front`) for FIFO order."
+        }
+      ]
+    },
+    {
+      "id": "m01_l05",
+      "title": "1.5 Signed/Unsigned Casting, Width Extension & Streaming",
+      "topic_focus": "Preventing silent arithmetic truncation",
+      "ieee_ref": "IEEE 1800-2023 \u00a76.24 & \u00a711.8",
+      "verilog_vs_sv": {
+        "verilog_2001": "Mixed signed/unsigned expressions silently convert the ENTIRE expression to unsigned\u2014one of Verilog's deadliest RTL bugs.",
+        "systemverilog_2023": "Explicit static casts (`signed'()`, `unsigned'()`, `9'(a)`), size-explicit literals (`'0`, `'1`), and streaming operators (`{<<{}}`) keep datapaths bug-free."
+      },
+      "deep_theory": [
+        "According to IEEE 1800-2023 \u00a711.8.1, if ANY operand in an arithmetic expression is unsigned, the entire expression is evaluated as **unsigned**! Mixing `logic signed [7:0] a` with `logic [7:0] b` silently treats negative `a` (e.g. `-1 = 8'hFF`) as `+255`. Similarly, `a + b` where both are 8-bit truncates carry-out unless the left-hand side or an operand is widened to 9 bits.",
+        "Use explicit casts (`signed'(b)`, `9'(a) + 9'(b)` or `{1'b0, a} + {1'b0, b}`) and unsized fill literals (`'0`, `'1`, `'x`) that automatically match any parameterized bus width (`DATA_W`) without linter width-mismatch warnings."
+      ],
+      "worked_example": {
+        "code": "logic [7:0] a = 8'hFF, b = 8'h02;\nlogic [8:0] sum9;\nlogic [7:0] bit_rev;\n\nalways_comb begin\n  sum9    = {1'b0, a} + {1'b0, b}; // 9'h101 (no truncation)\n  bit_rev = {<<{a}};               // Streaming bit-reversal\nend",
+        "trace_notes": "`sum9` evaluates cleanly to `9'h101` (`carry = 1'b1`, `y = 8'h01`). `{<<{a}}` reverses bit order in one synthesizable expression."
+      },
+      "pitfalls": [
+        {
+          "bad": "`logic signed [7:0] s = -4; logic [7:0] u = 2; if (s < u)` -> evaluates FALSE!",
+          "fix": "Cast explicitly: `if (s < signed'({1'b0, u}))`.",
+          "why": "Mixing signed and unsigned forces unsigned comparison (`252 < 2` is false)."
+        },
+        {
+          "bad": "Assigning `32'd0` to a parameterized `[DATA_W-1:0]` bus.",
+          "fix": "Use `'0` (context-determined fill literal).",
+          "why": "Avoids Verilator `WIDTHTRUNC` / `WIDTHEXPAND` lint warnings for any `DATA_W`."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What happens in `if (signed_a < unsigned_b)` when `signed_a = -1` and `unsigned_b = 1`?",
+          "a": "The comparison runs as unsigned (`8'hFF < 8'h01`), evaluating to FALSE!"
+        },
+        {
+          "q": "What does `{<<8{word32}}` do?",
+          "a": "Reverses the byte order (endianness swap) of a 32-bit word in 8-bit chunks."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab01_types_alu_pkg.sv",
+        "task": "Verify `wide_res` uses explicit 9-bit zero-extension `{1'b0, a} + {1'b0, b}` and replace any hardcoded `8'd0` with `'0`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m01_l05_q1",
+          "question": "In `logic signed [7:0] a = -1; logic [7:0] b = 1;`, what does `(a < b)` evaluate to?",
+          "options": [
+            "`1` (True, because `-1 < 1`)",
+            "`X` (Unknown)",
+            "`0` (False, because mixed signed/unsigned promotes to unsigned)",
+            "Compile-time syntax error"
+          ],
+          "answer_index": 2,
+          "explanation": "IEEE 1800 evaluates any mixed signed/unsigned expression as unsigned (`255 < 1` is false)."
+        },
+        {
+          "id": "m01_l05_q2",
+          "question": "Which literal cleanly zeroes a bus of arbitrary parameterized width `W` without lint warnings?",
+          "options": [
+            "`0`",
+            "`1'b0`",
+            "`32'h0`",
+            "`'0`"
+          ],
+          "answer_index": 3,
+          "explanation": "The fill literal `'0` expands to match the exact width of the target signal."
+        },
+        {
+          "id": "m01_l05_q3",
+          "question": "What does the streaming operator `{<<8{32'h1122_3344}}` produce?",
+          "options": [
+            "`32'h4433_2211` (byte-swapped)",
+            "`32'h2211_4433`",
+            "`32'h1122_3344` unchanged",
+            "A 1-bit parity XOR"
+          ],
+          "answer_index": 0,
+          "explanation": "`{<<8{...}}` streams right-to-left in 8-bit slices, performing an endianness swap."
+        }
+      ]
+    }
+  ]
+}

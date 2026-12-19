@@ -1,0 +1,431 @@
+{
+  "id": "m06",
+  "num": "Module 6",
+  "slug": "constrained_randomization",
+  "title": "Constrained Randomization & Stimulus Generation",
+  "track": "dv",
+  "tier": "pro",
+  "exec_tag": "industry-sv-standard",
+  "est_hours": 5.0,
+  "overview": "Generate legal, high-coverage corner-case stimulus automatically using rand/randc, weighted dist (:= vs :/), inside, soft constraints, solve..before, pre/post_randomize, and reproducible seeds.",
+  "paired_labs": [
+    "lab09_constrained_rand.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m06_l01",
+      "title": "6.1 rand vs. randc & Checking randomize() Status",
+      "topic_focus": "Solver basics & conflict safety",
+      "ieee_ref": "IEEE 1800-2023 \u00a718.4\u2013\u00a718.6",
+      "verilog_vs_sv": {
+        "verilog_2001": "`$urandom()` produced blind unconstrained numbers that violated bus protocols 95% of the time.",
+        "systemverilog_2023": "`rand`/`randc` + `constraint` blocks generate 100% protocol-legal stimulus while hitting corner cases automatically."
+      },
+      "deep_theory": [
+        "`rand` picks values uniformly with replacement; **`randc`** (random-cyclic) visits every legal value in random permutation before repeating\u2014ideal for small enums/opcodes (keep `randc` variables `<= 8` bits to avoid solver overhead). **Always check `if (!obj.randomize()) $fatal(...)`** so contradictory constraints never fail silently!",
+        "You can also pass inline one-off constraints via `obj.randomize() with { op == ALU_SUB; a == 8'h00; };` without editing the base class."
+      ],
+      "worked_example": {
+        "code": "class alu_stim;\n  rand  logic [7:0] a, b;\n  randc logic [2:0] op;\n  constraint c_op { op inside {[3'd0:3'd5]}; }\nendclass\n\ninitial begin\n  alu_stim s = new();\n  if (!s.randomize() with { a == 8'hFF; }) $fatal(1, \"Solver failed!\");\nend",
+        "trace_notes": "`op` cycles through all 6 legal opcodes `0..5` in random order with zero repeats until all 6 have been hit."
+      },
+      "pitfalls": [
+        {
+          "bad": "Declaring `randc logic [31:0] addr;`.",
+          "fix": "Use `rand` for wide buses; keep `randc` for small fields (`<= 8` bits).",
+          "why": "Tracking 2^32 cyclic permutations exhausts simulator memory and CPU."
+        },
+        {
+          "bad": "Ignoring the return value of `s.randomize()`.",
+          "fix": "Always check `if (!s.randomize()) $fatal(...)`.",
+          "why": "Over-constrained conflicts leave variables unchanged and silently corrupt tests."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What happens if `randomize()` fails due to conflicting constraints?",
+          "a": "It returns `0` and leaves all `rand`/`randc` variables at their previous values (never modifies them)."
+        },
+        {
+          "q": "How do you temporarily disable one constraint block `c_op`?",
+          "a": "Call `s.c_op.constraint_mode(0);` before `s.randomize()`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab09_constrained_rand.sv",
+        "task": "Add an inline `randomize() with { ... }` directed corner test and verify `$fatal` triggers if you add an impossible constraint.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m06_l01_q1",
+          "question": "What happens to an object's `rand` variables when `obj.randomize()` returns `0`?",
+          "options": [
+            "They are all reset to `0`",
+            "They are set to `X`",
+            "Simulation aborts automatically",
+            "They retain their previous values unchanged"
+          ],
+          "answer_index": 3,
+          "explanation": "Failed randomization leaves fields unmodified\u2014which is why checking the return value is mandatory."
+        },
+        {
+          "id": "m06_l01_q2",
+          "question": "Why should `randc` be avoided on 32-bit address buses?",
+          "options": [
+            "Tracking all 2^32 cyclic states causes severe solver memory/time overhead",
+            "`randc` only supports 1-bit signals",
+            "`randc` ignores `constraint` blocks",
+            "`randc` is deprecated in IEEE 1800-2023"
+          ],
+          "answer_index": 0,
+          "explanation": "Keep `randc` for small enumerations and fields (typically <= 8 bits)."
+        },
+        {
+          "id": "m06_l01_q3",
+          "question": "How do you turn off a specific constraint block `c_corners` at runtime?",
+          "options": [
+            "`disable stim.c_corners;`",
+            "`stim.c_corners.constraint_mode(0);`",
+            "`stim.c_corners = 0;`",
+            "`delete stim.c_corners;`"
+          ],
+          "answer_index": 1,
+          "explanation": "`constraint_mode(0)` disables a named constraint block without editing the class."
+        }
+      ]
+    },
+    {
+      "id": "m06_l02",
+      "title": "6.2 Weighted Distributions (:= vs. :/) & inside",
+      "topic_focus": "Biasing corner cases accurately",
+      "ieee_ref": "IEEE 1800-2023 \u00a718.5.4",
+      "verilog_vs_sv": {
+        "verilog_2001": "Uniform random hits `8'h00` or `8'hFF` only 1/256th of the time\u2014missing overflow/underflow bugs.",
+        "systemverilog_2023": "`dist` biases corner values (`8'h00`, `8'hFF`) while still exploring the full range; `inside` constrains sets/ranges cleanly."
+      },
+      "deep_theory": [
+        "Know the #1 written-exam distinction: **`[1:4] := 10`** gives weight `10` to **EACH** value (`1, 2, 3, 4` \u2192 total weight `40`), whereas **`[1:4] :/ 10`** divides total weight `10` **EVENLY** across the range (`2.5` each \u2192 total weight `10`).",
+        "Use `:=` for single corner values (`8'h00 := 20, 8'hFF := 20`) and `:/` for wide middle ranges (`[8'h01:8'hFE] :/ 60`) so 20% are zero, 20% are max, and 60% span mid-range values."
+      ],
+      "worked_example": {
+        "code": "constraint c_corners {\n  a dist {\n    8'h00         := 20, // 20%\n    8'hFF         := 20, // 20%\n    [8'h01:8'hFE] :/ 60  // 60% shared across 254 values\n  };\n  op inside {3'd0, 3'd1, [3'd2:3'd5]};\n}",
+        "trace_notes": "Total weight = 20 + 20 + 60 = 100. `P(a==0) = 20%`, `P(a==255) = 20%`, `P(mid) = 60%`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Writing `[8'h01:8'hFE] := 60` instead of `:/ 60`.",
+          "fix": "Always use `:/` for multi-value ranges.",
+          "why": "`:=` multiplies 60 \u00d7 254 = 15,240, dropping `8'h00` probability to 0.13%!"
+        },
+        {
+          "bad": "Using `dist` with `randc` variables.",
+          "fix": "Use `rand` whenever you apply `dist` weights.",
+          "why": "IEEE 1800 forbids `dist` constraints on `randc` variables."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "In `x dist { 0 := 20, [1:4] := 10 }`, what is `P(x == 0)`?",
+          "a": "Total weight = 20 + (4 \u00d7 10) = 60, so `P(x == 0) = 20/60 = 33.3%`."
+        },
+        {
+          "q": "In `x dist { 0 := 20, [1:4] :/ 20 }`, what is `P(x == 0)`?",
+          "a": "Total weight = 20 + 20 = 40, so `P(x == 0) = 20/40 = 50%`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab09_constrained_rand.sv",
+        "task": "Add a `b dist` constraint giving 25% zero, 25% max, and 50% mid-range values.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m06_l02_q1",
+          "question": "In `x dist { 0 := 20, [1:4] :/ 20 }`, what is `P(x == 0)`?",
+          "options": [
+            "`50%` (20 / 40)",
+            "`20%` (20 / 100)",
+            "`33.3%` (20 / 60)",
+            "`25%` (20 / 80)"
+          ],
+          "answer_index": 0,
+          "explanation": "`:/ 20` gives total weight 20 to the whole range `[1:4]`, so 20 / (20 + 20) = 50%."
+        },
+        {
+          "id": "m06_l02_q2",
+          "question": "In `x dist { 0 := 20, [1:4] := 10 }`, what is `P(x == 0)`?",
+          "options": [
+            "`66.7%` (20 / 30)",
+            "`33.3%` (20 / 60)",
+            "`50%` (20 / 40)",
+            "`20%` (20 / 100)"
+          ],
+          "answer_index": 1,
+          "explanation": "`:= 10` gives weight 10 to each of the 4 values (40 total), so 20 / (20 + 40) = 33.3%."
+        },
+        {
+          "id": "m06_l02_q3",
+          "question": "Can `dist` be applied to a `randc` variable in IEEE 1800-2023?",
+          "options": [
+            "Yes, always",
+            "Only with `:/`",
+            "No\u2014`dist` constraints are illegal on `randc` variables",
+            "Only inside `soft` constraints"
+          ],
+          "answer_index": 2,
+          "explanation": "`randc` is strictly uniform cyclic permutation and cannot be weighted with `dist`."
+        }
+      ]
+    },
+    {
+      "id": "m06_l03",
+      "title": "6.3 Implication (->), soft Constraints & solve..before",
+      "topic_focus": "Overridable & probability-balanced constraints",
+      "ieee_ref": "IEEE 1800-2023 \u00a718.5.6\u2013\u00a718.5.14",
+      "verilog_vs_sv": {
+        "verilog_2001": "Hard base-class constraints conflicted whenever a directed test tried to inject an error case.",
+        "systemverilog_2023": "`soft` constraints act as overridable defaults; `solve A before B` controls probability distribution without altering legal solutions."
+      },
+      "deep_theory": [
+        "SystemVerilog solves all constraints **bi-directionally** (simultaneously). In `mode == 1 -> data == 0;` where `mode` is 1-bit and `data` is 8-bit, there is only 1 solution with `mode==1` vs. 256 solutions with `mode==0`, so `mode==1` happens only 1/257th of the time! Adding **`solve mode before data;`** picks `mode` 50/50 first, then solves `data`.",
+        "Mark default legal ranges as **`soft`** (e.g., `constraint c_def { soft addr < 16'h0100; }`) so an error-injection test can override them with `randomize() with { addr == 16'hFFFF; }` without conflict!"
+      ],
+      "worked_example": {
+        "code": "constraint c_default { soft addr < 16'h0100; }\nconstraint c_order {\n  solve mode before data;\n  (mode == 1'b1) -> (data == 8'h00);\n}",
+        "trace_notes": "`mode` now hits `1` 50% of the time instead of 0.39%, and tests can legally force `addr == 16'hFFFF` without disabling `c_default`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Assuming `solve a before b` forbids values of `b`.",
+          "fix": "Remember: `solve..before` ONLY alters probability distribution, never the valid solution space.",
+          "why": "It cannot fix an over-constrained conflict."
+        },
+        {
+          "bad": "Using `randc` in a `solve..before` constraint.",
+          "fix": "Remember `randc` variables are always solved first automatically and cannot appear in `solve..before`.",
+          "why": "IEEE 1800 prohibits `randc` inside `solve..before`."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "In `(mode == 1) -> (data == 0)` with 1-bit `mode` and 8-bit `data`, what is `P(mode == 1)` with vs. without `solve mode before data`?",
+          "a": "Without: `1/257` (~0.39%). With `solve mode before data`: `50%`!"
+        },
+        {
+          "q": "When should you use a `soft` constraint?",
+          "a": "For base-class default ranges/alignments that directed or error-injection tests need to override cleanly via `randomize() with {...}`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab09_constrained_rand.sv",
+        "task": "Add a `soft` default constraint on `wait_cycles <= 2` and override it in a second `randomize() with { wait_cycles == 3; }` call.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m06_l03_q1",
+          "question": "What does `solve mode before data;` change?",
+          "options": [
+            "It removes `data` from randomization",
+            "Probability distribution order\u2014without changing the set of legal solutions",
+            "It makes `mode` a `randc` variable",
+            "It converts hard constraints to `soft`"
+          ],
+          "answer_index": 1,
+          "explanation": "`solve..before` biases distribution by choosing `mode` first while preserving the exact same solution space."
+        },
+        {
+          "id": "m06_l03_q2",
+          "question": "Why are `soft` constraints useful in base transaction classes?",
+          "options": [
+            "They run 10\u00d7 faster in Verilator",
+            "They allow `X` values in `rand` fields",
+            "They act as defaults that inline `randomize() with` blocks can override without conflict",
+            "They automatically disable SVA"
+          ],
+          "answer_index": 2,
+          "explanation": "A conflicting hard inline constraint cleanly overrides a `soft` constraint instead of failing `randomize()`."
+        },
+        {
+          "id": "m06_l03_q3",
+          "question": "Without `solve mode before data`, what is `P(mode==1)` in `(mode==1) -> (data==0)` (1-bit `mode`, 8-bit `data`)?",
+          "options": [
+            "`50%`",
+            "`1 / 256`",
+            "`100%`",
+            "`1 / 257` (~0.39%)"
+          ],
+          "answer_index": 3,
+          "explanation": "1 solution has `mode=1, data=0` vs. 256 solutions with `mode=0, data=0..255` -> 1/257."
+        }
+      ]
+    },
+    {
+      "id": "m06_l04",
+      "title": "6.4 pre_randomize(), post_randomize() & Array Constraints",
+      "topic_focus": "Checksums, CRC & burst arrays",
+      "ieee_ref": "IEEE 1800-2023 \u00a718.6.1 & \u00a718.5.8",
+      "verilog_vs_sv": {
+        "verilog_2001": "Computing packet CRCs or enforcing sorted/unique burst addresses inside constraints overloaded solvers.",
+        "systemverilog_2023": "Use `foreach` + `unique` for dynamic array constraints, and compute derived CRCs/parity inside `post_randomize()`."
+      },
+      "deep_theory": [
+        "`pre_randomize()` executes automatically right BEFORE the solver runs (ideal for setting `constraint_mode` or saving previous state), and **`post_randomize()`** executes right AFTER the solver succeeds (ideal for computing deterministic fields like Ethernet CRC-32, parity bits, or updating history queues).",
+        "For burst payloads, constrain dynamic array size (`payload.size() inside {[1:8]};`) and elements cleanly with `foreach (payload[i]) payload[i] != 0;` and `unique { payload };`."
+      ],
+      "worked_example": {
+        "code": "class pkt_c;\n  rand byte payload[];\n  byte      parity;\n  constraint c_sz  { payload.size() inside {[2:6]}; }\n  constraint c_unq { unique { payload }; }\n  function void post_randomize();\n    parity = 8'h00;\n    foreach (payload[i]) parity ^= payload[i];\n  endfunction\nendclass",
+        "trace_notes": "The solver picks 2\u20136 unique payload bytes; `post_randomize()` computes their XOR parity deterministically with zero solver overhead."
+      },
+      "pitfalls": [
+        {
+          "bad": "Declaring `parity` as `rand` and computing a 32-bit CRC inside a `constraint`.",
+          "fix": "Keep CRC/parity non-rand and compute it in `post_randomize()`.",
+          "why": "Complex bit-wise CRCs inside constraints slow down SAT/BDD solvers dramatically."
+        },
+        {
+          "bad": "Constraining `foreach (payload[i])` without bounding `payload.size()`.",
+          "fix": "Always constrain `payload.size() inside {[min:max]};`.",
+          "why": "Unbounded dynamic arrays default to size 0 or unpredictable huge sizes."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Are `pre_randomize()` and `post_randomize()` called automatically when `randomize()` runs?",
+          "a": "Yes! Note that `post_randomize()` is ONLY called if `randomize()` succeeds (returns 1)."
+        },
+        {
+          "q": "How do you constrain a dynamic array `arr[]` to be strictly ascending?",
+          "a": "`foreach (arr[i]) if (i > 0) arr[i] > arr[i-1];`"
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab09_constrained_rand.sv",
+        "task": "Add a `post_randomize()` callback that logs each generated transaction and computes an 8-bit XOR checksum.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m06_l04_q1",
+          "question": "When does `post_randomize()` execute?",
+          "options": [
+            "Before constraints are solved",
+            "Even when `randomize()` fails and returns `0`",
+            "Automatically right after `randomize()` succeeds",
+            "Only when called manually"
+          ],
+          "answer_index": 2,
+          "explanation": "`post_randomize()` runs automatically upon successful randomization."
+        },
+        {
+          "id": "m06_l04_q2",
+          "question": "Where is the best place to compute a packet's deterministic CRC-32 checksum?",
+          "options": [
+            "Inside a `dist` constraint",
+            "Inside `pre_randomize()`",
+            "Inside `always_comb`",
+            "Inside `post_randomize()` on a non-`rand` field"
+          ],
+          "answer_index": 3,
+          "explanation": "Computing deterministic checksums in `post_randomize()` avoids bogging down the constraint solver."
+        },
+        {
+          "id": "m06_l04_q3",
+          "question": "Which constraint guarantees all elements of `payload[]` are distinct?",
+          "options": [
+            "`unique { payload };`",
+            "`distinct(payload);`",
+            "`payload.unique();`",
+            "`randc payload[];`"
+          ],
+          "answer_index": 0,
+          "explanation": "IEEE 1800 provides the `unique { array }` constraint operator."
+        }
+      ]
+    },
+    {
+      "id": "m06_l05",
+      "title": "6.5 Seed Stability, Regression Replay & Directed + Random Mix",
+      "topic_focus": "Production regression methodology",
+      "ieee_ref": "IEEE 1800-2023 \u00a718.13",
+      "verilog_vs_sv": {
+        "verilog_2001": "Random failures that couldn't be reproduced wasted days of debug time.",
+        "systemverilog_2023": "Every thread has an independent RNG state seeded deterministically (`+verilator+seed+N` / `+ntb_random_seed=N`) for 100% replay."
+      },
+      "deep_theory": [
+        "SystemVerilog maintains **Random Stability** per object and per thread: adding a new random call inside one component doesn't scramble the random sequence of unrelated components as long as objects are constructed in the same order.",
+        "In production DV regressions, run 50\u2013500 nightly seeds (`seed=4209..4708`), log failing seeds automatically, and replay any single failure locally with the exact seed to capture a full FST waveform."
+      ],
+      "worked_example": {
+        "code": "// Reproducible regression command (Verilator / Commercial):\n// ./sim_bin +verilator+seed+4209 +UVM_TESTNAME=apb_wait_test\n// Inside SV: inspect/set per-object seed:\ninitial begin\n  alu_stim s = new();\n  s.srandom(4209); // Deterministic per-object RNG seed\n  if (!s.randomize()) $fatal(1, \"fail\");\nend",
+        "trace_notes": "Calling `s.srandom(4209)` guarantees the exact same sequence of `(a, b, op)` across runs regardless of other threads."
+      },
+      "pitfalls": [
+        {
+          "bad": "Using `$random` (global shared RNG) instead of `$urandom` / `obj.randomize()`.",
+          "fix": "Always use `$urandom` / `obj.randomize()` for thread-local random stability.",
+          "why": "Legacy `$random` shares one global state across all threads, destroying seed reproducibility."
+        },
+        {
+          "bad": "Running only seed `1` and declaring verification complete.",
+          "fix": "Sweep multiple seeds AND pair with functional coverage closure.",
+          "why": "A single seed misses deep corner combinations."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why is `$urandom` preferred over `$random` in SystemVerilog?",
+          "a": "`$urandom` uses thread-local RNG state (preserving random stability) and returns unsigned 32-bit values, whereas `$random` mutates a single global RNG."
+        },
+        {
+          "q": "What does `obj.srandom(seed)` do?",
+          "a": "Explicitly seeds that specific object's internal RNG for deterministic standalone replay."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab09_constrained_rand.sv",
+        "task": "Seed `stim.srandom(4209)`, run 10 iterations, and verify identical output across repeated runs.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m06_l05_q1",
+          "question": "Why does `$urandom` preserve random stability better than legacy `$random`?",
+          "options": [
+            "`$urandom` is synthesizable",
+            "`$urandom` never repeats values",
+            "`$urandom` ignores simulation seeds",
+            "`$urandom` uses per-thread RNG state instead of one shared global RNG"
+          ],
+          "answer_index": 3,
+          "explanation": "Thread-local RNG prevents unrelated code edits from shifting another thread's stimulus."
+        },
+        {
+          "id": "m06_l05_q2",
+          "question": "What does `stim.srandom(4209)` accomplish?",
+          "options": [
+            "Sets the deterministic RNG seed for object `stim`",
+            "Runs 4209 randomizations",
+            "Disables all constraints on `stim`",
+            "Logs coverage to file `4209`"
+          ],
+          "answer_index": 0,
+          "explanation": "`srandom(seed)` initializes an object's internal RNG state deterministically."
+        },
+        {
+          "id": "m06_l05_q3",
+          "question": "How do DV engineers debug a rare failure found on seed `7712` in a 500-seed regression?",
+          "options": [
+            "Re-run 500 new random seeds hoping it appears again",
+            "Re-run that single test with seed `7712` and waveform dumping enabled",
+            "Disable assertions on seed `7712`",
+            "Switch from `logic` to `bit`"
+          ],
+          "answer_index": 1,
+          "explanation": "Seed reproducibility lets engineers replay the exact failing sequence with full waveforms."
+        }
+      ]
+    }
+  ]
+}

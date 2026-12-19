@@ -1,0 +1,431 @@
+{
+  "id": "m07",
+  "num": "Module 7",
+  "slug": "functional_coverage",
+  "title": "Functional Coverage, Cross Bins & Tapeout Signoff",
+  "track": "dv",
+  "tier": "pro",
+  "exec_tag": "industry-sv-standard",
+  "est_hours": 4.5,
+  "overview": "Prove verification completeness against the specification using covergroups, explicit bins, ignore/illegal bins, transition bins, iff guards, cross coverage, and systematic hole closure.",
+  "paired_labs": [
+    "lab10_func_coverage.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m07_l01",
+      "title": "7.1 Code Coverage vs. Functional Coverage & Covergroup Init",
+      "topic_focus": "Measuring spec completeness",
+      "ieee_ref": "IEEE 1800-2023 \u00a719.3",
+      "verilog_vs_sv": {
+        "verilog_2001": "Code coverage (line/branch/toggle) only checks written RTL\u2014it cannot detect an unimplemented spec feature!",
+        "systemverilog_2023": "`covergroup` tracks spec-defined scenarios; ALWAYS instantiate with `new()` or it silently collects 0%."
+      },
+      "deep_theory": [
+        "**Code coverage** is extracted automatically by the simulator (line, branch, FSM, toggle). **Functional coverage** is written by the DV engineer directly from the verification plan using `covergroup` and `coverpoint`\u2014so even if an RTL engineer forgot to code an entire opcode or error mode, functional coverage exposes the 0%-hit bin.",
+        "A `covergroup` can sample automatically on a clock event (`@(posedge clk)`) OR manually via `cov_inst.sample()` inside a Monitor/Subscriber `write()` method (preferred in UVM!)."
+      ],
+      "worked_example": {
+        "code": "covergroup cg_alu @(posedge clk);\n  option.per_instance = 1;\n  cp_op: coverpoint op {\n    bins add_sub = {3'd0, 3'd1};\n    bins bitwise = {3'd2, 3'd3, 3'd4};\n    bins shift   = {3'd5};\n    ignore_bins unused = {3'd6, 3'd7};\n  }\nendgroup\ncg_alu cov_inst = new(); // Mandatory instantiation!",
+        "trace_notes": "`option.per_instance = 1` reports per-instance coverage separately when multiple ALU/APB channels exist."
+      },
+      "pitfalls": [
+        {
+          "bad": "Declaring `covergroup cg_alu ... endgroup` without calling `cg_alu cov = new();`.",
+          "fix": "Always instantiate every covergroup with `new()`.",
+          "why": "An uninstantiated covergroup is just a type definition and collects 0% coverage."
+        },
+        {
+          "bad": "Leaving `option.per_instance = 0` (default) when verifying 4 identical channels.",
+          "fix": "Set `option.per_instance = 1;` so channel 3's holes aren't masked by channel 0.",
+          "why": "Merged type coverage can hide an untested instance."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Can you have 100% code coverage and 50% functional coverage\u2014or 50% code coverage and 100% functional coverage?",
+          "a": "Yes to both! 100% code / 50% functional means untested corner combinations or missing spec features; 50% code / 100% functional means your coverage plan missed half the RTL modes (or dead code exists)."
+        },
+        {
+          "q": "What is the difference between clock-triggered covergroups and explicit `.sample()`?",
+          "a": "Explicit `.sample()` inside a Monitor `write()` samples strictly on valid completed transactions rather than idle clock cycles."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab10_func_coverage.sv",
+        "task": "Instantiate `cg_apb` with `new()`, add `option.per_instance = 1`, and verify `get_coverage()` prints > 0%.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m07_l01_q1",
+          "question": "What happens if you declare a `covergroup` but forget to call `new()`?",
+          "options": [
+            "It collects 0% coverage because no covergroup instance exists",
+            "It samples automatically on every clock",
+            "It throws a compile error",
+            "It defaults to 100% coverage"
+          ],
+          "answer_index": 0,
+          "explanation": "A `covergroup` declaration is only a blueprint until instantiated with `new()`."
+        },
+        {
+          "id": "m07_l01_q2",
+          "question": "Which coverage metric can detect a specification feature that was NEVER coded into RTL?",
+          "options": [
+            "Line coverage",
+            "Functional coverage (`covergroup`)",
+            "Toggle coverage",
+            "Branch coverage"
+          ],
+          "answer_index": 1,
+          "explanation": "Code coverage only measures lines that exist in RTL; functional coverage checks against the spec."
+        },
+        {
+          "id": "m07_l01_q3",
+          "question": "Why set `option.per_instance = 1;` inside a covergroup?",
+          "options": [
+            "To double the sampling rate",
+            "To exclude `ignore_bins`",
+            "To track coverage separately for each instance so one channel doesn't hide another's holes",
+            "To enable `illegal_bins`"
+          ],
+          "answer_index": 2,
+          "explanation": "Per-instance reporting ensures every instance meets coverage targets individually."
+        }
+      ]
+    },
+    {
+      "id": "m07_l02",
+      "title": "7.2 Explicit Bins, ignore_bins, illegal_bins & iff Guards",
+      "topic_focus": "Precision bin engineering",
+      "ieee_ref": "IEEE 1800-2023 \u00a719.5",
+      "verilog_vs_sv": {
+        "verilog_2001": "Auto-generated 64-bin buckets on 32-bit buses diluted real corner cases like 0x0000 and 0xFFFF.",
+        "systemverilog_2023": "Define explicit corner `bins`, exclude unreachable states with `ignore_bins`, flag protocol violations with `illegal_bins`, and gate with `iff`."
+      },
+      "deep_theory": [
+        "Use **`bins`** for exact values (`bins zero = {0};`) or ranges (`bins mid[4] = {[1:254]};` creates 4 evenly split buckets). Use **`ignore_bins`** for legally unused encodings (`3'd6, 3'd7`) so they don't drag down total coverage. Use **`illegal_bins`** for values that must NEVER occur\u2014hitting an illegal bin immediately triggers a simulator error!",
+        "Guard coverpoints with **`iff (preset_n && psel)`** so idle or reset cycles never pollute coverage statistics."
+      ],
+      "worked_example": {
+        "code": "cp_addr: coverpoint paddr iff (preset_n && psel) {\n  bins low_regs  = {[16'h0000:16'h000F]};\n  bins mid_space = {[16'h0010:16'h00FF]};\n  ignore_bins  reserved = {[16'h0100:16'hFFFE]};\n  illegal_bins bad_addr = {16'hFFFF};\n}",
+        "trace_notes": "Sampling only occurs when `preset_n && psel == 1`. Hitting `16'hFFFF` flags an immediate runtime error."
+      },
+      "pitfalls": [
+        {
+          "bad": "Writing `bins mid = {[1:254]};` vs. `bins mid[] = {[1:254]};`.",
+          "fix": "Know the difference: `bins mid` = 1 single bin; `bins mid[]` = 254 separate bins; `bins mid[4]` = 4 fixed bins!",
+          "why": "Accidental `[]` on a 16-bit range creates 65,536 bins and makes 100% coverage impossible."
+        },
+        {
+          "bad": "Sampling coverage during reset without `iff (preset_n)`.",
+          "fix": "Always gate coverpoints/covergroups with `iff (preset_n)`.",
+          "why": "Reset zeros falsely mark `bins zero` as covered!"
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Compare `bins a = {[1:4]}`, `bins a[] = {[1:4]}`, and `bins a[2] = {[1:4]}`.",
+          "a": "`a` creates 1 bin (any of 1..4 hits 100%); `a[]` creates 4 separate bins (1, 2, 3, 4); `a[2]` creates 2 bins (`{1,2}` and `{3,4}`)."
+        },
+        {
+          "q": "What happens at runtime when an `illegal_bins` value is sampled?",
+          "a": "The simulator issues a runtime error and excludes the bin from coverage totals."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab10_func_coverage.sv",
+        "task": "Add `iff (preset_n)` gating and an `illegal_bins` check to `lab10_func_coverage.sv`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m07_l02_q1",
+          "question": "How many bins does `bins b[4] = {[0:15]};` create?",
+          "options": [
+            "`16` bins",
+            "`4` bins (each spanning 4 values)",
+            "`1` bin",
+            "`8` bins"
+          ],
+          "answer_index": 1,
+          "explanation": "Fixed array syntax `b[N]` partitions the range into `N` buckets."
+        },
+        {
+          "id": "m07_l02_q2",
+          "question": "What happens if a value matching `illegal_bins` is sampled?",
+          "options": [
+            "Coverage jumps to 100%",
+            "The value is silently ignored",
+            "The simulator reports a runtime error",
+            "Simulation pauses for 10ns"
+          ],
+          "answer_index": 2,
+          "explanation": "`illegal_bins` acts as a built-in functional check flagging forbidden values."
+        },
+        {
+          "id": "m07_l02_q3",
+          "question": "Why add `iff (preset_n)` to a coverpoint?",
+          "options": [
+            "Disables `cross` coverage",
+            "Speeds up synthesis",
+            "Makes `bins` into `randc`",
+            "Prevents reset values (`0`) from falsely hitting `bins zero` during reset"
+          ],
+          "answer_index": 3,
+          "explanation": "Without `iff (preset_n)`, reset zeros falsely satisfy zero-value bins before any real test runs."
+        }
+      ]
+    },
+    {
+      "id": "m07_l03",
+      "title": "7.3 Transition Bins (=>) & Multi-Cycle Sequences",
+      "topic_focus": "FSM & back-to-back sequence coverage",
+      "ieee_ref": "IEEE 1800-2023 \u00a719.5.2",
+      "verilog_vs_sv": {
+        "verilog_2001": "Knowing that `READ` and `WRITE` both happened doesn't prove `WRITE => READ` back-to-back was ever tested.",
+        "systemverilog_2023": "Transition bins (`1 => 0`, `0 => 1[*3] => 0`) verify exact state/bus transition sequences directly inside coverpoints."
+      },
+      "deep_theory": [
+        "Real silicon bugs hide in transitions: Write-followed-by-Read hazards, FIFO Full-to-Empty drains, and APB3 back-to-back transfers. Transition bins let you declare `bins wr_to_rd = (1'b1 => 1'b0);` and consecutive repeats `bins stall3 = (1'b0[*3] => 1'b1);` directly inside a `coverpoint`.",
+        "Pair transition bins with FSM state coverpoints to prove every legal arc in the state diagram was traversed."
+      ],
+      "worked_example": {
+        "code": "cp_pwrite_tr: coverpoint pwrite iff (psel && penable && pready) {\n  bins wr_then_rd = (1'b1 => 1'b0);\n  bins rd_then_wr = (1'b0 => 1'b1);\n  bins burst_wr3  = (1'b1[*3]);\n}",
+        "trace_notes": "`wr_then_rd` only hits 100% when a completed write is immediately followed by a completed read."
+      },
+      "pitfalls": [
+        {
+          "bad": "Using transition bins without gating on valid transfer cycles.",
+          "fix": "Qualify with `iff (psel && penable && pready)` so IDLE cycles don't break `wr => rd` sequences.",
+          "why": "Idle clocks between transfers interrupt consecutive transition tracking."
+        },
+        {
+          "bad": "Confusing `1 => 0` (value transition) with `|=>` (SVA implication).",
+          "fix": "Use `=>` inside `coverpoint` bins and `|=>` inside `property` SVA.",
+          "why": "Different syntax contexts in IEEE 1800."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "How do you cover a 3-cycle consecutive wait state (`pready == 0` for 3 cycles then `1`) in a coverpoint?",
+          "a": "`bins wait3 = (1'b0[*3] => 1'b1);`"
+        },
+        {
+          "q": "What does `(0, 1 => 2, 3)` expand to in transition bins?",
+          "a": "Four transitions: `0=>2`, `0=>3`, `1=>2`, and `1=>3`."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab10_func_coverage.sv",
+        "task": "Add a transition coverpoint tracking `ALU_ADD => ALU_SUB` and `ALU_SUB => ALU_ADD` transitions.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m07_l03_q1",
+          "question": "What does `bins b = (1'b1 => 1'b0);` inside a `coverpoint` measure?",
+          "options": [
+            "Whether `1` and `0` both occurred at any time",
+            "An SVA non-overlapping implication",
+            "A sampled value of `1` followed on the next sample by `0`",
+            "An `illegal_bins` check"
+          ],
+          "answer_index": 2,
+          "explanation": "`=>` in coverpoint bins tracks consecutive sample transitions."
+        },
+        {
+          "id": "m07_l03_q2",
+          "question": "What does `bins s3 = (1'b0[*3] => 1'b1);` cover?",
+          "options": [
+            "Any three `0`s anywhere in simulation",
+            "Three `1`s followed by `0`",
+            "A 3-bit bus equal to `1`",
+            "Three consecutive samples of `0` followed by `1`"
+          ],
+          "answer_index": 3,
+          "explanation": "`[*3]` requires 3 consecutive samples of `0` immediately before `1`."
+        },
+        {
+          "id": "m07_l03_q3",
+          "question": "How many transitions does `(0, 1 => 2, 3)` represent?",
+          "options": [
+            "`4` (`0=>2`, `0=>3`, `1=>2`, `1=>3`)",
+            "`2`",
+            "`1`",
+            "`6`"
+          ],
+          "answer_index": 0,
+          "explanation": "Comma-separated lists on both sides of `=>` expand to their Cartesian product."
+        }
+      ]
+    },
+    {
+      "id": "m07_l04",
+      "title": "7.4 Cross Coverage & binsof() / intersect Filtering",
+      "topic_focus": "Catching feature-interaction bugs",
+      "ieee_ref": "IEEE 1800-2023 \u00a719.6",
+      "verilog_vs_sv": {
+        "verilog_2001": "Testing `ALU_SUB` and `carry=1` separately misses the exact `ALU_SUB + underflow` intersection bug.",
+        "systemverilog_2023": "`cross cp_a, cp_b` checks Cartesian combinations, and `ignore_bins` with `binsof() && intersect` prunes impossible pairs."
+      },
+      "deep_theory": [
+        "`cross cp_op, cp_wait;` creates `N \u00d7 M` bins proving every operation was exercised under every wait-state condition. Always cross **explicitly binned** coverpoints\u2014crossing two raw 32-bit signals explodes memory!",
+        "When certain cross combinations are physically impossible (e.g., `ALU_AND` can never produce `carry == 1`), exclude them cleanly with `ignore_bins no_carry = binsof(cp_op.bitwise) && binsof(cp_carry) intersect {1'b1};` so achievable coverage reaches 100%."
+      ],
+      "worked_example": {
+        "code": "cx_op_wait: cross cp_op, cp_wait {\n  // Exclude impossible combinations so 100% is reachable\n  ignore_bins skip_shift_stall = binsof(cp_op.shift) && binsof(cp_wait.stalled);\n}",
+        "trace_notes": "Without excluding impossible cross bins, signoff coverage gets permanently stuck below 100%."
+      },
+      "pitfalls": [
+        {
+          "bad": "Crossing two unbinned 16-bit coverpoints (`cross paddr, pwdata;`).",
+          "fix": "Always define coarse explicit bins (3\u20138 bins each) before crossing.",
+          "why": "Default 64\u00d764 = 4,096 cross bins bloat databases and dilute meaningful corners."
+        },
+        {
+          "bad": "Writing `ignore_bins` on a cross without documenting why it's unreachable.",
+          "fix": "Add a spec-referenced comment for every excluded cross bin.",
+          "why": "Coverage waivers are audited during silicon tapeout reviews."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "How do you exclude a specific impossible combination from a `cross`?",
+          "a": "Inside `cross cp1, cp2 { ignore_bins x = binsof(cp1.binA) && binsof(cp2) intersect {val}; }`."
+        },
+        {
+          "q": "If `cp1` has 4 bins (plus 1 `ignore_bins`) and `cp2` has 3 bins, how many cross bins exist?",
+          "a": "4 \u00d7 3 = 12 cross bins (`ignore_bins` are excluded automatically)."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab10_func_coverage.sv",
+        "task": "Inspect `cx_op_wait` in `lab10_func_coverage.sv` and add a `binsof` exclusion for one documented corner.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m07_l04_q1",
+          "question": "If `cp_op` has 3 active bins (+1 `ignore_bins`) and `cp_wait` has 2 bins, how many bins does `cross cp_op, cp_wait` track?",
+          "options": [
+            "`8` (4 \u00d7 2)",
+            "`5` (3 + 2)",
+            "`64`",
+            "`6` (3 \u00d7 2)"
+          ],
+          "answer_index": 3,
+          "explanation": "`ignore_bins` are excluded from cross products: 3 \u00d7 2 = 6."
+        },
+        {
+          "id": "m07_l04_q2",
+          "question": "Which construct filters specific combinations inside a `cross` block?",
+          "options": [
+            "`binsof(...)` with `intersect {...}`",
+            "`always_comb`",
+            "`solve..before`",
+            "`$cast`"
+          ],
+          "answer_index": 0,
+          "explanation": "`binsof()` and `intersect` select exact cross-bin subsets for `ignore_bins` or `bins`."
+        },
+        {
+          "id": "m07_l04_q3",
+          "question": "Why should you never cross two raw 32-bit buses without explicit coarse bins?",
+          "options": [
+            "Cross coverage only supports 1-bit signals",
+            "Auto-bin explosion creates thousands of meaningless bins and slows simulation",
+            "It causes a syntax error",
+            "It disables `get_coverage()`"
+          ],
+          "answer_index": 1,
+          "explanation": "Always bucket wide buses into meaningful corner ranges before crossing."
+        }
+      ]
+    },
+    {
+      "id": "m07_l05",
+      "title": "7.5 Coverage Closure, Merging & Tapeout Signoff",
+      "topic_focus": "From 75% to 100% signoff",
+      "ieee_ref": "IEEE 1800-2023 \u00a719.8",
+      "verilog_vs_sv": {
+        "verilog_2001": "Cranking random seeds from 100 to 10,000 wastes compute while deep corner bins stay at 0%.",
+        "systemverilog_2023": "Use coverage-driven verification (CDV): merge regression DBs, inspect holes, write targeted constraints, and close systematically."
+      },
+      "deep_theory": [
+        "In **Coverage-Driven Verification (CDV)**, 80% of coverage comes quickly from unconstrained/lightly-constrained random seeds. The final 20% requires engineering discipline: merge coverage databases across tests, rank holes by spec priority, distinguish **stimulus holes** (fix via targeted constraints/directed sequences) from **unreachable holes** (fix via reviewed `ignore_bins`/waivers), and track bug-rate convergence.",
+        "Signoff requires THREE green lights simultaneously: **0 Assertion Failures**, **~100% Functional Coverage** (with signed waivers), and **High Code Coverage** (line/branch/FSM/toggle)."
+      ],
+      "worked_example": {
+        "code": "// Query coverage dynamically during a CDV loop:\nwhile (cov_inst.get_coverage() < 100.0 && iter < 500) begin\n  if (!stim.randomize()) $fatal(1, \"fail\");\n  drive_and_sample(stim);\n  iter++;\nend\n$display(\"Closed at %0.1f%% in %0d txns\", cov_inst.get_coverage(), iter);",
+        "trace_notes": "Coverage-driven loops stop automatically the moment `get_coverage()` hits `100.0%` instead of burning wasted CPU cycles."
+      },
+      "pitfalls": [
+        {
+          "bad": "Deleting low-hit coverpoints to hit a 100% management metric.",
+          "fix": "Write targeted constraints or directed sequences to exercise the corner.",
+          "why": "Hiding real coverage holes leads directly to silicon respins."
+        },
+        {
+          "bad": "Stopping at 100% functional coverage when an assertion is still failing.",
+          "fix": "Coverage only counts once ALL assertions and scoreboards pass cleanly.",
+          "why": "A failing test can hit 100% of bins while producing wrong answers!"
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Describe your step-by-step process when coverage stalls at 88% in a regression.",
+          "a": "1) Merge DBs and list 0%-hit bins; 2) classify each hole as stimulus gap, RTL bug, or unreachable spec state; 3) add targeted constraints or directed tests for stimulus gaps; 4) add documented waivers only for provably unreachable states."
+        },
+        {
+          "q": "What does `cov_inst.get_inst_coverage()` return vs. `get_coverage()`?",
+          "a": "`get_inst_coverage()` returns coverage for that specific instance; `get_coverage()` returns cumulative merged type coverage across all instances."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab10_func_coverage.sv",
+        "task": "Convert the fixed `for` loop in `lab10_func_coverage.sv` into a coverage-driven `while (cov_inst.get_coverage() < 100.0)` loop.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m07_l05_q1",
+          "question": "What is the right engineering action when a valid spec bin stays at 0% after 200 random seeds?",
+          "options": [
+            "Write a targeted constraint or directed sequence to hit that corner",
+            "Delete the coverpoint from the covergroup",
+            "Run 100,000 identical seeds with the same seed number",
+            "Disable `option.per_instance`"
+          ],
+          "answer_index": 0,
+          "explanation": "Targeted constraints close deep corners far faster and more reliably than blind seed spam."
+        },
+        {
+          "id": "m07_l05_q2",
+          "question": "Which combination is required for DV tapeout signoff?",
+          "options": [
+            "100% line coverage alone",
+            "0 assertion/scoreboard failures + closed functional coverage + reviewed code coverage",
+            "Passing 1 random seed",
+            "0 compiler warnings alone"
+          ],
+          "answer_index": 1,
+          "explanation": "Functional coverage, code coverage, and clean assertions/scoreboards are all required."
+        },
+        {
+          "id": "m07_l05_q3",
+          "question": "Which built-in method returns the current percentage of a covergroup instance?",
+          "options": [
+            "`cov_inst.percent()`",
+            "`$coverage(cov_inst)`",
+            "`cov_inst.get_inst_coverage()` (or `get_coverage()`)",
+            "`cov_inst.status()`"
+          ],
+          "answer_index": 2,
+          "explanation": "IEEE 1800 provides `get_coverage()` and `get_inst_coverage()` returning a `real` percentage `0.0..100.0`."
+        }
+      ]
+    }
+  ]
+}

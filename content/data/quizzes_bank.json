@@ -1,0 +1,3846 @@
+{
+  "version": "2.0.0",
+  "total_questions": 240,
+  "questions": [
+    {
+      "id": "m01_l01_q1",
+      "module_id": "m01",
+      "lesson_id": "m01_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "When is `wire` still mandatory instead of `logic` in SystemVerilog?",
+      "options": [
+        "Whenever a signal is assigned inside `always_comb`",
+        "For buses wider than 32 bits",
+        "When a net has multiple concurrent drivers (e.g., tri-state `inout`)",
+        "Inside `package` declarations"
+      ],
+      "answer_index": 2,
+      "explanation": "Resolved nets like `wire` are required whenever multiple drivers contend on the same net."
+    },
+    {
+      "id": "m01_l01_q2",
+      "module_id": "m01",
+      "lesson_id": "m01_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What value does a 2-state `bit [7:0]` initialize to at time 0?",
+      "options": [
+        "`8'hXX`",
+        "`8'hZZ`",
+        "`8'hFF`",
+        "`8'h00`"
+      ],
+      "answer_index": 3,
+      "explanation": "All 2-state types (`bit`, `int`, `byte`) initialize to `0`, unlike 4-state `logic` which initializes to `X`."
+    },
+    {
+      "id": "m01_l01_q3",
+      "module_id": "m01",
+      "lesson_id": "m01_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why is 2-state `bit` discouraged for synthesizable RTL flip-flops?",
+      "options": [
+        "It masks uninitialized reset bugs by defaulting to `0` instead of `X`",
+        "Synthesis tools cannot map `bit` to standard cells",
+        "`bit` cannot be used in `always_ff`",
+        "`bit` forces asynchronous resets"
+      ],
+      "answer_index": 0,
+      "explanation": "Using 4-state `logic` lets simulation propagate `X` when a register lacks a reset."
+    },
+    {
+      "id": "m01_l02_q1",
+      "module_id": "m01",
+      "lesson_id": "m01_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What is the default underlying type of `typedef enum {S0, S1} st_e;`?",
+      "options": [
+        "1-bit 4-state `logic`",
+        "8-bit unsigned `byte`",
+        "Synthesizer-chosen one-hot vector",
+        "32-bit signed 2-state `int`"
+      ],
+      "answer_index": 3,
+      "explanation": "Without an explicit base type, IEEE 1800 defaults enums to 32-bit `int`."
+    },
+    {
+      "id": "m01_l02_q2",
+      "module_id": "m01",
+      "lesson_id": "m01_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why is `import pkg::*;` inside a module header preferred over file scope?",
+      "options": [
+        "Prevents `$unit` namespace collisions across separate compilation units",
+        "Allows synthesis tools to optimize away unused wires",
+        "Makes all signals 2-state automatically",
+        "Required by Verilator to enable FST dumps"
+      ],
+      "answer_index": 0,
+      "explanation": "File-scope imports pollute `$unit` and cause name conflicts in multi-file builds."
+    },
+    {
+      "id": "m01_l02_q3",
+      "module_id": "m01",
+      "lesson_id": "m01_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which enum method returns the string label of the current state for `$display`?",
+      "options": [
+        "`.str()`",
+        "`.name()`",
+        "`.label()`",
+        "`.to_string()`"
+      ],
+      "answer_index": 1,
+      "explanation": "`.name()` is the IEEE 1800 built-in enum method returning the symbolic identifier string."
+    },
+    {
+      "id": "m01_l03_q1",
+      "module_id": "m01",
+      "lesson_id": "m01_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In `struct packed { logic [3:0] a; logic b; }`, which bit is `b`?",
+      "options": [
+        "Bit `[0]` (LSB)",
+        "Bit `[4]` (MSB)",
+        "Tool-defined",
+        "Bit `[3]`"
+      ],
+      "answer_index": 0,
+      "explanation": "Packed structs lay out fields from MSB (first field) down to LSB (last field)."
+    },
+    {
+      "id": "m01_l03_q2",
+      "module_id": "m01",
+      "lesson_id": "m01_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which member type is ILLEGAL inside a `struct packed`?",
+      "options": [
+        "`logic [7:0]`",
+        "`string`",
+        "A nested `struct packed`",
+        "A `typedef enum logic [1:0]`"
+      ],
+      "answer_index": 1,
+      "explanation": "`string` has dynamic length and is not an integral packed type."
+    },
+    {
+      "id": "m01_l03_q3",
+      "module_id": "m01",
+      "lesson_id": "m01_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What does `$bits(req_pkt_t)` return for a packed struct with 4-bit, 8-bit, and 1-bit fields?",
+      "options": [
+        "`3`",
+        "`32`",
+        "`13`",
+        "`16`"
+      ],
+      "answer_index": 2,
+      "explanation": "`$bits()` returns the exact total packed bit width: 4 + 8 + 1 = 13."
+    },
+    {
+      "id": "m01_l04_q1",
+      "module_id": "m01",
+      "lesson_id": "m01_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which container allocates memory only for keys that are actually written?",
+      "options": [
+        "Fixed unpacked array (`int mem [0:1023]`)",
+        "Associative array (`int mem [int]`)",
+        "Packed 2D array (`logic [7:0][7:0] a`)",
+        "Dynamic array (`int mem[]`)"
+      ],
+      "answer_index": 1,
+      "explanation": "Associative arrays act like hash maps, ideal for sparse address spaces."
+    },
+    {
+      "id": "m01_l04_q2",
+      "module_id": "m01",
+      "lesson_id": "m01_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In `logic [3:0][7:0] cache_line [0:63];`, how many entries are in the unpacked dimension?",
+      "options": [
+        "`4` entries, each 64 bits wide",
+        "`32` entries, each 64 bits wide",
+        "`64` entries, each 32 bits wide",
+        "`256` entries, each 8 bits wide"
+      ],
+      "answer_index": 2,
+      "explanation": "`[0:63]` on the right is the 64-entry unpacked array; `[3:0][7:0]` on the left is 4\u00d78 = 32 packed bits."
+    },
+    {
+      "id": "m01_l04_q3",
+      "module_id": "m01",
+      "lesson_id": "m01_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which queue methods implement FIFO (First-In, First-Out) behavior?",
+      "options": [
+        "`push_back()` and `pop_back()`",
+        "`push_front()` and `pop_front()`",
+        "`insert()` and `sort()`",
+        "`push_back()` and `pop_front()`"
+      ],
+      "answer_index": 3,
+      "explanation": "Enqueue at the tail (`push_back`) and dequeue from the head (`pop_front`) for FIFO order."
+    },
+    {
+      "id": "m01_l05_q1",
+      "module_id": "m01",
+      "lesson_id": "m01_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In `logic signed [7:0] a = -1; logic [7:0] b = 1;`, what does `(a < b)` evaluate to?",
+      "options": [
+        "`1` (True, because `-1 < 1`)",
+        "`X` (Unknown)",
+        "`0` (False, because mixed signed/unsigned promotes to unsigned)",
+        "Compile-time syntax error"
+      ],
+      "answer_index": 2,
+      "explanation": "IEEE 1800 evaluates any mixed signed/unsigned expression as unsigned (`255 < 1` is false)."
+    },
+    {
+      "id": "m01_l05_q2",
+      "module_id": "m01",
+      "lesson_id": "m01_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which literal cleanly zeroes a bus of arbitrary parameterized width `W` without lint warnings?",
+      "options": [
+        "`0`",
+        "`1'b0`",
+        "`32'h0`",
+        "`'0`"
+      ],
+      "answer_index": 3,
+      "explanation": "The fill literal `'0` expands to match the exact width of the target signal."
+    },
+    {
+      "id": "m01_l05_q3",
+      "module_id": "m01",
+      "lesson_id": "m01_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What does the streaming operator `{<<8{32'h1122_3344}}` produce?",
+      "options": [
+        "`32'h4433_2211` (byte-swapped)",
+        "`32'h2211_4433`",
+        "`32'h1122_3344` unchanged",
+        "A 1-bit parity XOR"
+      ],
+      "answer_index": 0,
+      "explanation": "`{<<8{...}}` streams right-to-left in 8-bit slices, performing an endianness swap."
+    },
+    {
+      "id": "m02_l01_q1",
+      "module_id": "m02",
+      "lesson_id": "m02_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why does `always_comb` catch more sensitivity bugs than `always @(*)`?",
+      "options": [
+        "It inserts flip-flops on missing branches",
+        "It allows multiple blocks to drive one signal",
+        "It ignores `default:` branches",
+        "It automatically includes signals read inside called functions and executes at time 0"
+      ],
+      "answer_index": 3,
+      "explanation": "IEEE 1800-2023 \u00a79.2.2.2 mandates time-0 evaluation and function-body sensitivity."
+    },
+    {
+      "id": "m02_l01_q2",
+      "module_id": "m02",
+      "lesson_id": "m02_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which assignment operator should be used inside `always_comb`?",
+      "options": [
+        "Blocking (`=`)",
+        "Non-blocking (`<=`)",
+        "Force (`force`)",
+        "Continuous (`assign`)"
+      ],
+      "answer_index": 0,
+      "explanation": "Combinational blocks evaluate sequentially within the Active region using blocking `=`."
+    },
+    {
+      "id": "m02_l01_q3",
+      "module_id": "m02",
+      "lesson_id": "m02_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What hardware is inferred if an output in `always_comb` is unassigned on one branch?",
+      "options": [
+        "An edge-triggered D flip-flop",
+        "A level-sensitive transparent latch",
+        "A tri-state buffer",
+        "A pull-down resistor"
+      ],
+      "answer_index": 1,
+      "explanation": "Holding a previous value without a clock edge requires a level-sensitive latch."
+    },
+    {
+      "id": "m02_l02_q1",
+      "module_id": "m02",
+      "lesson_id": "m02_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In which IEEE 1800 scheduling region do `<=` updates commit?",
+      "options": [
+        "NBA (Non-Blocking Assignment) region",
+        "Preponed region",
+        "Active region",
+        "Postponed region"
+      ],
+      "answer_index": 0,
+      "explanation": "RHS is evaluated in Active, and LHS updates commit together in the NBA region."
+    },
+    {
+      "id": "m02_l02_q2",
+      "module_id": "m02",
+      "lesson_id": "m02_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What bug occurs if `stage1 = din; stage2 = stage1;` uses blocking `=` inside `always_ff`?",
+      "options": [
+        "Both registers become latches",
+        "`stage2` receives `din` on the same clock edge, collapsing a 2-FF pipeline into 1 FF",
+        "Synthesis refuses to compile",
+        "Clock frequency doubles"
+      ],
+      "answer_index": 1,
+      "explanation": "Blocking `=` updates `stage1` immediately before `stage2` reads it."
+    },
+    {
+      "id": "m02_l02_q3",
+      "module_id": "m02",
+      "lesson_id": "m02_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why must async reset deassertion be synchronized to `clk`?",
+      "options": [
+        "Because async resets cannot clear `logic` variables",
+        "To reduce dynamic power during reset",
+        "To satisfy flip-flop recovery and removal timing and avoid metastability",
+        "Because Verilator forbids `negedge rst_n`"
+      ],
+      "answer_index": 2,
+      "explanation": "Releasing async reset near a clock edge causes half the FSM to wake up a cycle early."
+    },
+    {
+      "id": "m02_l03_q1",
+      "module_id": "m02",
+      "lesson_id": "m02_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Per IEEE 1800-2023 \u00a712.5.3, what happens if you add `default:` inside `unique case`?",
+      "options": [
+        "It causes a compile error",
+        "No-match runtime violation checks are disabled (only overlap checks remain)",
+        "Overlap checks are also disabled",
+        "It synthesizes a flip-flop"
+      ],
+      "answer_index": 1,
+      "explanation": "Because `default:` always matches, a no-match condition can never happen."
+    },
+    {
+      "id": "m02_l03_q2",
+      "module_id": "m02",
+      "lesson_id": "m02_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "How does `unique0 case` differ from `unique case`?",
+      "options": [
+        "`unique0` allows overlapping branches",
+        "`unique0` only works in testbenches",
+        "`unique0` allows zero branches to match without firing a warning",
+        "`unique0` forces a `default:` branch"
+      ],
+      "answer_index": 2,
+      "explanation": "`unique0` checks mutual exclusion (at most one match) without requiring at least one match."
+    },
+    {
+      "id": "m02_l03_q3",
+      "module_id": "m02",
+      "lesson_id": "m02_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which construct cleanly replaces `// synopsys parallel_case full_case`?",
+      "options": [
+        "`always_latch`",
+        "`casex`",
+        "`forever`",
+        "`unique case`"
+      ],
+      "answer_index": 3,
+      "explanation": "`unique case` communicates parallel-full intent to both simulation and synthesis."
+    },
+    {
+      "id": "m02_l04_q1",
+      "module_id": "m02",
+      "lesson_id": "m02_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In a 2-always FSM, which block assigns `state <= next_state`?",
+      "options": [
+        "The combinational `always_comb` block",
+        "An `initial` block",
+        "The sequential `always_ff` block",
+        "A continuous `assign`"
+      ],
+      "answer_index": 2,
+      "explanation": "Only `always_ff` updates the state flip-flops using `<=`."
+    },
+    {
+      "id": "m02_l04_q2",
+      "module_id": "m02",
+      "lesson_id": "m02_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "How does a 3-always lookahead FSM avoid adding an extra cycle of output latency?",
+      "options": [
+        "It clocks outputs on `negedge clk`",
+        "It uses blocking `=` in `always_ff`",
+        "It removes the reset signal",
+        "It registers outputs based on `next_state` on the same clock edge as `state`"
+      ],
+      "answer_index": 3,
+      "explanation": "Registering `out` from `next_state` aligns output transitions with the state change."
+    },
+    {
+      "id": "m02_l04_q3",
+      "module_id": "m02",
+      "lesson_id": "m02_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why is `default: next_state = ST_IDLE;` important in a 3-state 2-bit FSM?",
+      "options": [
+        "Recovers safely if the unused 4th encoding (`2'b11`) is ever entered",
+        "Speeds up Verilator compilation",
+        "Eliminates the need for `always_ff`",
+        "Converts Moore to Mealy"
+      ],
+      "answer_index": 0,
+      "explanation": "2 bits have 4 states; handling the unused encoding prevents FSM lockup."
+    },
+    {
+      "id": "m02_l05_q1",
+      "module_id": "m02",
+      "lesson_id": "m02_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In a Sync FIFO with `(AW+1)`-bit pointers, what indicates the FIFO is FULL?",
+      "options": [
+        "All `AW+1` bits are identical",
+        "`wr_ptr` is all 1s",
+        "`rd_ptr` is all 0s",
+        "MSBs differ AND lower `AW` address bits match"
+      ],
+      "answer_index": 3,
+      "explanation": "The extra MSB tracks wrap-around parity; differing MSBs with equal lower bits means `wr_ptr` lapped `rd_ptr`."
+    },
+    {
+      "id": "m02_l05_q2",
+      "module_id": "m02",
+      "lesson_id": "m02_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why are Async FIFO pointers converted to Gray code before crossing clock domains?",
+      "options": [
+        "Only 1 bit transitions per increment, preventing multi-bit skew corruption",
+        "Gray code uses half as many flip-flops",
+        "Gray code removes the need for a 2-FF synchronizer",
+        "Gray code is required by Verilator"
+      ],
+      "answer_index": 0,
+      "explanation": "With 1-bit transitions, metastability can only resolve to the old count or the new count\u2014never a garbage value."
+    },
+    {
+      "id": "m02_l05_q3",
+      "module_id": "m02",
+      "lesson_id": "m02_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What does `$clog2(16)` return for a 16-entry FIFO address width?",
+      "options": [
+        "`16`",
+        "`4`",
+        "`5`",
+        "`8`"
+      ],
+      "answer_index": 1,
+      "explanation": "`$clog2(16) = 4`, giving 4 address bits `[3:0]` plus 1 wrap bit `[4]` when needed."
+    },
+    {
+      "id": "m03_l01_q1",
+      "module_id": "m03",
+      "lesson_id": "m03_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why are `pclk` and `preset_n` typically passed as interface ports?",
+      "options": [
+        "So clocking blocks and embedded SVA inside the interface can reference them directly",
+        "Because interfaces cannot declare `logic` signals otherwise",
+        "To make interfaces dynamic heap objects",
+        "To disable synthesis"
+      ],
+      "answer_index": 0,
+      "explanation": "Passing clock and reset into the interface lets clocking blocks and SVA operate self-contained."
+    },
+    {
+      "id": "m03_l01_q2",
+      "module_id": "m03",
+      "lesson_id": "m03_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Can an interface be parameterized like a module?",
+      "options": [
+        "No, interfaces have fixed 32-bit widths",
+        "Yes, using `#(parameter int ADDR_W = 16, ...)`",
+        "Only inside UVM packages",
+        "Only when using `wire`"
+      ],
+      "answer_index": 1,
+      "explanation": "Parameterized interfaces reuse one bus definition across different bus widths."
+    },
+    {
+      "id": "m03_l01_q3",
+      "module_id": "m03",
+      "lesson_id": "m03_l01",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which statement about SystemVerilog interfaces is TRUE?",
+      "options": [
+        "Interfaces are allocated on the heap with `new()`",
+        "Interfaces cannot be synthesized",
+        "Interfaces are static constructs connected to OOP classes via `virtual interface`",
+        "Interfaces replace `always_ff`"
+      ],
+      "answer_index": 2,
+      "explanation": "Interfaces are static hierarchy objects; classes reference them through `virtual interface` handles."
+    },
+    {
+      "id": "m03_l02_q1",
+      "module_id": "m03",
+      "lesson_id": "m03_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What direction should all signals have inside `modport monitor`?",
+      "options": [
+        "`output`",
+        "`input`",
+        "`inout`",
+        "`ref`"
+      ],
+      "answer_index": 1,
+      "explanation": "Passive monitors must only read bus signals."
+    },
+    {
+      "id": "m03_l02_q2",
+      "module_id": "m03",
+      "lesson_id": "m03_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What happens if a slave module tries to drive `bus.psel` when connected via `apb3_if.slave`?",
+      "options": [
+        "It silently overrides the master",
+        "It resolves to `X`",
+        "Compile-time error because `psel` is an `input` in `slave` modport",
+        "Synthesis removes `psel`"
+      ],
+      "answer_index": 2,
+      "explanation": "Modports enforce directional legality at compile time."
+    },
+    {
+      "id": "m03_l02_q3",
+      "module_id": "m03",
+      "lesson_id": "m03_l02",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why is specifying `apb3_if.slave` in the module port list preferred?",
+      "options": [
+        "It reduces waveform file size",
+        "It eliminates the need for `pclk`",
+        "It automatically adds a clocking block",
+        "The module self-documents and enforces its required role at every instantiation"
+      ],
+      "answer_index": 3,
+      "explanation": "Header-level modports prevent callers from accidentally wiring a master to a slave port."
+    },
+    {
+      "id": "m03_l03_q1",
+      "module_id": "m03",
+      "lesson_id": "m03_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In which scheduling region does `input #1step` sample signals?",
+      "options": [
+        "NBA region",
+        "Reactive region",
+        "Preponed region (immediately before the clock edge)",
+        "Postponed region"
+      ],
+      "answer_index": 2,
+      "explanation": "`#1step` samples the stable pre-edge value in the Preponed region."
+    },
+    {
+      "id": "m03_l03_q2",
+      "module_id": "m03",
+      "lesson_id": "m03_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Which operator must be used to drive a clocking block output variable?",
+      "options": [
+        "`=` (blocking)",
+        "`assign`",
+        "`force`",
+        "`<=` (clocking drive)"
+      ],
+      "answer_index": 3,
+      "explanation": "IEEE 1800 mandates `<=` for driving clocking block output clockvars."
+    },
+    {
+      "id": "m03_l03_q3",
+      "module_id": "m03",
+      "lesson_id": "m03_l03",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Are `clocking` blocks synthesizable into ASIC/FPGA hardware?",
+      "options": [
+        "No\u2014they are verification-only constructs for race-free testbenches",
+        "Yes\u2014they synthesize into PLL clock dividers",
+        "Yes\u2014they synthesize into 2-FF synchronizers",
+        "Only when `output #0` is used"
+      ],
+      "answer_index": 0,
+      "explanation": "Clocking blocks exist strictly for testbench timing synchronization."
+    },
+    {
+      "id": "m03_l04_q1",
+      "module_id": "m03",
+      "lesson_id": "m03_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why can't a SystemVerilog `class` directly instantiate an `interface`?",
+      "options": [
+        "Interfaces cannot have clocks",
+        "Classes cannot access `logic` types",
+        "Interfaces only work in Verilog-2001",
+        "Interfaces are static elaboration-time constructs while classes are dynamic runtime objects"
+      ],
+      "answer_index": 3,
+      "explanation": "Static vs. dynamic lifetime separation requires `virtual interface` handles."
+    },
+    {
+      "id": "m03_l04_q2",
+      "module_id": "m03",
+      "lesson_id": "m03_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What happens if a `virtual interface` handle is never assigned before driving `vif.cb.psel <= 1`?",
+      "options": [
+        "Runtime null-object dereference fatal error",
+        "It automatically connects to the first interface in `tb_top`",
+        "It drives `0` safely",
+        "It synthesizes a pull-up"
+      ],
+      "answer_index": 0,
+      "explanation": "Unassigned virtual interfaces default to `null` and must be checked before use."
+    },
+    {
+      "id": "m03_l04_q3",
+      "module_id": "m03",
+      "lesson_id": "m03_l04",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "In UVM, how is a `virtual interface` typically passed from `tb_top` to a Driver?",
+      "options": [
+        "Via a global `` `define `` macro",
+        "Via `uvm_config_db#(virtual apb3_if)::set()` and `::get()`",
+        "Via `modport monitor`",
+        "Via `$dumpvars`"
+      ],
+      "answer_index": 1,
+      "explanation": "`uvm_config_db` cleanly passes static `tb_top` handles down into UVM components."
+    },
+    {
+      "id": "m03_l05_q1",
+      "module_id": "m03",
+      "lesson_id": "m03_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "When should an APB3 slave commit a write to its internal register?",
+      "options": [
+        "When `psel && penable && pwrite && pready` is high",
+        "During SETUP (`psel && !penable`)",
+        "Whenever `pwrite` is high",
+        "On the falling edge of `psel`"
+      ],
+      "answer_index": 0,
+      "explanation": "APB3 writes complete on the ACCESS cycle when `pready` is asserted."
+    },
+    {
+      "id": "m03_l05_q2",
+      "module_id": "m03",
+      "lesson_id": "m03_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "Why does a 32-bit word-addressed register bank slice `paddr[3:2]`?",
+      "options": [
+        "`paddr[1:0]` is reserved for `psel`",
+        "Each 32-bit register spans 4 byte addresses (`0x0, 0x4, 0x8, 0xC`)",
+        "APB3 only supports 2-bit addresses",
+        "To save 2 flip-flops"
+      ],
+      "answer_index": 1,
+      "explanation": "Byte-addressed 32-bit buses increment word addresses by 4, so bits `[1:0]` select bytes within the word."
+    },
+    {
+      "id": "m03_l05_q3",
+      "module_id": "m03",
+      "lesson_id": "m03_l05",
+      "difficulty": "Core",
+      "tag": "RTL",
+      "question": "What is the minimum latency of an APB3 transaction with zero wait states?",
+      "options": [
+        "1 clock cycle",
+        "3 clock cycles",
+        "2 clock cycles (SETUP + ACCESS)",
+        "4 clock cycles"
+      ],
+      "answer_index": 2,
+      "explanation": "Every APB3 transfer requires at least one SETUP cycle and one ACCESS cycle."
+    },
+    {
+      "id": "m04_l01_q1",
+      "module_id": "m04",
+      "lesson_id": "m04_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "In which scheduling region do concurrent SVA properties sample signal values?",
+      "options": [
+        "Active region",
+        "Preponed region",
+        "NBA region",
+        "Reactive region"
+      ],
+      "answer_index": 1,
+      "explanation": "Sampling in the Preponed region makes concurrent SVA immune to DUT clock-edge races."
+    },
+    {
+      "id": "m04_l01_q2",
+      "module_id": "m04",
+      "lesson_id": "m04_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why is `assert final (...)` preferred over `assert (...)` inside `always_comb`?",
+      "options": [
+        "It evaluates on `negedge clk`",
+        "It is synthesizable into hardware",
+        "It suppresses false failures from zero-delay combinational delta-cycle glitches",
+        "It automatically disables during reset"
+      ],
+      "answer_index": 2,
+      "explanation": "Deferred `assert final` reports only if the condition still fails after signals settle."
+    },
+    {
+      "id": "m04_l01_q3",
+      "module_id": "m04",
+      "lesson_id": "m04_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `disable iff (!preset_n)` do on a concurrent property?",
+      "options": [
+        "Disables the clock permanently after reset",
+        "Makes the assertion pass only during reset",
+        "Delays evaluation by 1 cycle",
+        "Aborts evaluation asynchronously whenever `preset_n` is low"
+      ],
+      "answer_index": 3,
+      "explanation": "`disable iff` asynchronously cancels active property attempts while reset is asserted."
+    },
+    {
+      "id": "m04_l02_q1",
+      "module_id": "m04",
+      "lesson_id": "m04_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which expression is equivalent to `a |=> b`?",
+      "options": [
+        "`a |-> ##0 b`",
+        "`a ##1 |-> b`",
+        "`a |-> ##1 b`",
+        "`a |-> b[*1]`"
+      ],
+      "answer_index": 2,
+      "explanation": "Non-overlapping `|=>` starts evaluating the consequent on the next clock tick (`##1`)."
+    },
+    {
+      "id": "m04_l02_q2",
+      "module_id": "m04",
+      "lesson_id": "m04_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `a[->2] ##1 b` mean in SVA?",
+      "options": [
+        "`a` must be high for 2 consecutive cycles",
+        "`b` must occur 2 cycles before `a`",
+        "`a` and `b` are mutually exclusive",
+        "`b` must be true on the cycle immediately after the 2nd (possibly non-consecutive) occurrence of `a`"
+      ],
+      "answer_index": 3,
+      "explanation": "Goto repetition `[->n]` matches immediately on the n-th occurrence of `a`."
+    },
+    {
+      "id": "m04_l02_q3",
+      "module_id": "m04",
+      "lesson_id": "m04_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why is unbounded `req |-> ##[1:$] ack` risky in simulation?",
+      "options": [
+        "A weak sequence stays pending rather than failing if `ack` never arrives before `$finish`",
+        "It causes a syntax error in IEEE 1800-2023",
+        "It only checks cycle 1",
+        "It disables `disable iff`"
+      ],
+      "answer_index": 0,
+      "explanation": "Bounded windows or `strong(...)` are required to catch livelock/deadlock before simulation ends."
+    },
+    {
+      "id": "m04_l03_q1",
+      "module_id": "m04",
+      "lesson_id": "m04_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "In APB3, why should the address-stability antecedent be `(psel && (!penable || !pready))`?",
+      "options": [
+        "It disables checking when `pready == 0`",
+        "It checks only IDLE cycles",
+        "Because `$stable` cannot run during SETUP",
+        "It covers both SETUP\u2192ACCESS and stalled ACCESS wait-state cycles"
+      ],
+      "answer_index": 3,
+      "explanation": "Address must remain constant from SETUP all the way until `pready == 1`."
+    },
+    {
+      "id": "m04_l03_q2",
+      "module_id": "m04",
+      "lesson_id": "m04_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `$past(data_in, 2)` return?",
+      "options": [
+        "The sampled value of `data_in` from 2 clock edges earlier",
+        "The value of `data_in` 2 nanoseconds earlier",
+        "The value of `data_in` 2 cycles in the future",
+        "Whether `data_in` changed in the last 2 cycles"
+      ],
+      "answer_index": 0,
+      "explanation": "`$past(expr, N)` accesses the sampled value `N` clock ticks prior."
+    },
+    {
+      "id": "m04_l03_q3",
+      "module_id": "m04",
+      "lesson_id": "m04_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "In IEEE 1800, what does `$rose(sig)` evaluate to when `sig` transitions from `1'bX` to `1'b1`?",
+      "options": [
+        "`0` (False)",
+        "`1` (True)",
+        "`X` (Unknown)",
+        "Runtime error"
+      ],
+      "answer_index": 1,
+      "explanation": "`$rose` is true whenever the LSB becomes `1` and was previously anything other than `1` (`0`, `X`, or `Z`)."
+    },
+    {
+      "id": "m04_l04_q1",
+      "module_id": "m04",
+      "lesson_id": "m04_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why does a DV engineer add `cover property` alongside `assert property`?",
+      "options": [
+        "To verify the antecedent actually occurred and avoid relying on vacuous passes",
+        "To make SVA assertions synthesizable",
+        "To disable `else $error` messages",
+        "To speed up Verilator compilation"
+      ],
+      "answer_index": 0,
+      "explanation": "`cover property` proves the scenario was genuinely stimulated."
+    },
+    {
+      "id": "m04_l04_q2",
+      "module_id": "m04",
+      "lesson_id": "m04_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What is the main advantage of SystemVerilog `bind`?",
+      "options": [
+        "Binds two clock domains together",
+        "Attaches SVA checkers or coverage modules to RTL without editing the RTL source",
+        "Replaces `modport` declarations",
+        "Compiles C++ DPI functions"
+      ],
+      "answer_index": 1,
+      "explanation": "`bind` injects verification modules cleanly at elaboration time."
+    },
+    {
+      "id": "m04_l04_q3",
+      "module_id": "m04",
+      "lesson_id": "m04_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Can `bind` target a single specific instance instead of all instances of a module?",
+      "options": [
+        "No, `bind` always attaches globally to every instance",
+        "Only in UVM `connect_phase`",
+        "Yes, by specifying the hierarchical instance path (`bind top.u_sub1 ...`)",
+        "Only for interfaces"
+      ],
+      "answer_index": 2,
+      "explanation": "Targeting an instance path restricts `bind` to that specific instance."
+    },
+    {
+      "id": "m04_l05_q1",
+      "module_id": "m04",
+      "lesson_id": "m04_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why are local variables declared inside a `property` safe for back-to-back pipelined transfers?",
+      "options": [
+        "SVA pauses the clock until the first transfer finishes",
+        "Each assertion attempt gets its own private copy of the local variable",
+        "Local variables are stored in an associative array automatically",
+        "Only one property thread can exist at a time"
+      ],
+      "answer_index": 1,
+      "explanation": "Each evaluation thread maintains independent local-variable storage."
+    },
+    {
+      "id": "m04_l05_q2",
+      "module_id": "m04",
+      "lesson_id": "m04_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What is the correct syntax to capture `v_d = din` when `en` is true in SVA?",
+      "options": [
+        "`en && (v_d = din)`",
+        "`en => v_d = din`",
+        "`(en, v_d = din)`",
+        "`capture(en, v_d, din)`"
+      ],
+      "answer_index": 2,
+      "explanation": "IEEE 1800 sequence match items use comma-separated `(expr, local_var = val)` syntax."
+    },
+    {
+      "id": "m04_l05_q3",
+      "module_id": "m04",
+      "lesson_id": "m04_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Can SVA local variables be used to verify fixed-latency pipeline arithmetic?",
+      "options": [
+        "No\u2014SVA only supports 1-bit signals",
+        "Only inside `always_comb`",
+        "Only with `bind`",
+        "Yes\u2014capture expected output on input valid and compare after `##N` cycles"
+      ],
+      "answer_index": 3,
+      "explanation": "Local variables allow full data-integrity assertions across arbitrary pipeline depths."
+    },
+    {
+      "id": "m05_l01_q1",
+      "module_id": "m05",
+      "lesson_id": "m05_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "If `t1` contains a nested handle `hdr`, what does `t2 = new t1;` do?",
+      "options": [
+        "Deep copy of `t1` and `hdr`",
+        "Handle assignment only (`t2 == t1`)",
+        "Shallow copy: `t2` is a new object, but `t2.hdr` still aliases `t1.hdr`",
+        "Compile-time error"
+      ],
+      "answer_index": 2,
+      "explanation": "`new src` shallow-copies member values, so nested class handles remain shared."
+    },
+    {
+      "id": "m05_l01_q2",
+      "module_id": "m05",
+      "lesson_id": "m05_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What bug occurs if a generator reuses one `tr` handle and calls `mb.put(tr)` in a loop?",
+      "options": [
+        "The mailbox refuses duplicate handles",
+        "Each `put()` automatically deep-copies `tr`",
+        "Garbage collector deletes `tr`",
+        "All queued items end up pointing to the same mutated transaction"
+      ],
+      "answer_index": 3,
+      "explanation": "Mailboxes pass handles by reference; allocate a fresh object or clone before `put()`."
+    },
+    {
+      "id": "m05_l01_q3",
+      "module_id": "m05",
+      "lesson_id": "m05_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Does SystemVerilog require manual `delete`/`free` for class objects?",
+      "options": [
+        "No\u2014SystemVerilog uses automatic garbage collection",
+        "Yes\u2014via `$free(obj)`",
+        "Yes\u2014via `destroy()`",
+        "Only inside `uvm_scoreboard`"
+      ],
+      "answer_index": 0,
+      "explanation": "Simulators automatically reclaim objects once zero handles point to them."
+    },
+    {
+      "id": "m05_l02_q1",
+      "module_id": "m05",
+      "lesson_id": "m05_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Where must `virtual` be placed for `base_h.display()` to invoke `err_txn::display()`?",
+      "options": [
+        "Only on `err_txn::display()`",
+        "On the constructor `new()`",
+        "On the `mailbox` handle",
+        "On the base class `apb_txn::display()` method"
+      ],
+      "answer_index": 3,
+      "explanation": "Polymorphic dispatch is controlled by the base class method's `virtual` qualifier."
+    },
+    {
+      "id": "m05_l02_q2",
+      "module_id": "m05",
+      "lesson_id": "m05_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How do you safely downcast a base handle `base_h` back to a derived handle `err_h`?",
+      "options": [
+        "`if (!$cast(err_h, base_h)) ...`",
+        "`err_h = base_h;`",
+        "`err_h = new base_h;`",
+        "`$downcast(err_h, base_h)`"
+      ],
+      "answer_index": 0,
+      "explanation": "`$cast` checks runtime object type and returns 1 on success, 0 on mismatch."
+    },
+    {
+      "id": "m05_l02_q3",
+      "module_id": "m05",
+      "lesson_id": "m05_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Can you instantiate a `virtual class base_item` directly with `new()`?",
+      "options": [
+        "Yes, inside `initial` blocks",
+        "No\u2014abstract (`virtual`) classes can only be extended by concrete subclasses",
+        "Yes, if it has a `default` constructor",
+        "Only via `mailbox`"
+      ],
+      "answer_index": 1,
+      "explanation": "Abstract classes define contracts (`pure virtual` methods) and cannot be constructed directly."
+    },
+    {
+      "id": "m05_l03_q1",
+      "module_id": "m05",
+      "lesson_id": "m05_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `mailbox #(apb_txn) mb = new(0);` configure?",
+      "options": [
+        "An unbounded mailbox with no maximum entry limit",
+        "A mailbox that rejects all `put()` calls",
+        "A 1-entry mailbox",
+        "A compile error"
+      ],
+      "answer_index": 0,
+      "explanation": "Passing `0` (or omitting the bound) creates an unbounded mailbox."
+    },
+    {
+      "id": "m05_l03_q2",
+      "module_id": "m05",
+      "lesson_id": "m05_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which mailbox method inspects the front item WITHOUT removing it?",
+      "options": [
+        "`get()`",
+        "`peek()`",
+        "`try_get()`",
+        "`pop_front()`"
+      ],
+      "answer_index": 1,
+      "explanation": "`peek()` copies the front handle while keeping the item queued."
+    },
+    {
+      "id": "m05_l03_q3",
+      "module_id": "m05",
+      "lesson_id": "m05_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why can't `semaphore.get(1)` be called inside a `function`?",
+      "options": [
+        "Semaphores only work in `always_ff`",
+        "Functions cannot accept integer arguments",
+        "`get()` is a blocking task that may consume simulation time",
+        "Semaphores are synthesizable only"
+      ],
+      "answer_index": 2,
+      "explanation": "Functions must execute in zero simulation time; use `try_get()` inside functions."
+    },
+    {
+      "id": "m05_l04_q1",
+      "module_id": "m05",
+      "lesson_id": "m05_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `for (int i=0; i<3; i++) fork $display(i); join_none` typically print?",
+      "options": [
+        "`0, 1, 2`",
+        "`3, 3, 3` (all threads read the post-loop value of `i`)",
+        "`2, 1, 0`",
+        "Nothing"
+      ],
+      "answer_index": 1,
+      "explanation": "Without an `automatic` per-iteration copy, all spawned threads share the same loop variable `i`."
+    },
+    {
+      "id": "m05_l04_q2",
+      "module_id": "m05",
+      "lesson_id": "m05_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which join keyword is ideal for implementing a stimulus-vs-timeout watchdog?",
+      "options": [
+        "`join`",
+        "`join_none`",
+        "`join_any` followed by `disable fork`",
+        "`wait fork`"
+      ],
+      "answer_index": 2,
+      "explanation": "`join_any` unblocks as soon as either the task finishes or the timeout expires."
+    },
+    {
+      "id": "m05_l04_q3",
+      "module_id": "m05",
+      "lesson_id": "m05_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `wait fork;` do?",
+      "options": [
+        "Kills all child threads immediately",
+        "Starts a new clock",
+        "Pauses for 1ns",
+        "Blocks the parent until all its spawned `join_none` child threads complete"
+      ],
+      "answer_index": 3,
+      "explanation": "`wait fork;` synchronizes the parent with all active descendant threads."
+    },
+    {
+      "id": "m05_l05_q1",
+      "module_id": "m05",
+      "lesson_id": "m05_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How are `static` variables shared across `C#(8)` and `C#(16)` of a parameterized class?",
+      "options": [
+        "They share one global static variable",
+        "Static variables are illegal in parameterized classes",
+        "They are NOT shared\u2014each specialization has its own independent static variable",
+        "Only `C#(8)` gets a static variable"
+      ],
+      "answer_index": 2,
+      "explanation": "Each parameter specialization defines a distinct class type with separate static storage."
+    },
+    {
+      "id": "m05_l05_q2",
+      "module_id": "m05",
+      "lesson_id": "m05_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How do you read `static int count` on class `apb_txn` without an instance?",
+      "options": [
+        "`apb_txn.count`",
+        "`$static(apb_txn, count)`",
+        "`this.count`",
+        "`apb_txn::count`"
+      ],
+      "answer_index": 3,
+      "explanation": "The `::` scope resolution operator accesses static properties and methods directly."
+    },
+    {
+      "id": "m05_l05_q3",
+      "module_id": "m05",
+      "lesson_id": "m05_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Can a `static function` reference `this.addr`?",
+      "options": [
+        "No\u2014static methods have no `this` handle",
+        "Yes, always",
+        "Only if `addr` is `rand`",
+        "Only in `build_phase`"
+      ],
+      "answer_index": 0,
+      "explanation": "Static methods belong to the class type, not a specific object instance."
+    },
+    {
+      "id": "m06_l01_q1",
+      "module_id": "m06",
+      "lesson_id": "m06_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What happens to an object's `rand` variables when `obj.randomize()` returns `0`?",
+      "options": [
+        "They are all reset to `0`",
+        "They are set to `X`",
+        "Simulation aborts automatically",
+        "They retain their previous values unchanged"
+      ],
+      "answer_index": 3,
+      "explanation": "Failed randomization leaves fields unmodified\u2014which is why checking the return value is mandatory."
+    },
+    {
+      "id": "m06_l01_q2",
+      "module_id": "m06",
+      "lesson_id": "m06_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why should `randc` be avoided on 32-bit address buses?",
+      "options": [
+        "Tracking all 2^32 cyclic states causes severe solver memory/time overhead",
+        "`randc` only supports 1-bit signals",
+        "`randc` ignores `constraint` blocks",
+        "`randc` is deprecated in IEEE 1800-2023"
+      ],
+      "answer_index": 0,
+      "explanation": "Keep `randc` for small enumerations and fields (typically <= 8 bits)."
+    },
+    {
+      "id": "m06_l01_q3",
+      "module_id": "m06",
+      "lesson_id": "m06_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How do you turn off a specific constraint block `c_corners` at runtime?",
+      "options": [
+        "`disable stim.c_corners;`",
+        "`stim.c_corners.constraint_mode(0);`",
+        "`stim.c_corners = 0;`",
+        "`delete stim.c_corners;`"
+      ],
+      "answer_index": 1,
+      "explanation": "`constraint_mode(0)` disables a named constraint block without editing the class."
+    },
+    {
+      "id": "m06_l02_q1",
+      "module_id": "m06",
+      "lesson_id": "m06_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "In `x dist { 0 := 20, [1:4] :/ 20 }`, what is `P(x == 0)`?",
+      "options": [
+        "`50%` (20 / 40)",
+        "`20%` (20 / 100)",
+        "`33.3%` (20 / 60)",
+        "`25%` (20 / 80)"
+      ],
+      "answer_index": 0,
+      "explanation": "`:/ 20` gives total weight 20 to the whole range `[1:4]`, so 20 / (20 + 20) = 50%."
+    },
+    {
+      "id": "m06_l02_q2",
+      "module_id": "m06",
+      "lesson_id": "m06_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "In `x dist { 0 := 20, [1:4] := 10 }`, what is `P(x == 0)`?",
+      "options": [
+        "`66.7%` (20 / 30)",
+        "`33.3%` (20 / 60)",
+        "`50%` (20 / 40)",
+        "`20%` (20 / 100)"
+      ],
+      "answer_index": 1,
+      "explanation": "`:= 10` gives weight 10 to each of the 4 values (40 total), so 20 / (20 + 40) = 33.3%."
+    },
+    {
+      "id": "m06_l02_q3",
+      "module_id": "m06",
+      "lesson_id": "m06_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Can `dist` be applied to a `randc` variable in IEEE 1800-2023?",
+      "options": [
+        "Yes, always",
+        "Only with `:/`",
+        "No\u2014`dist` constraints are illegal on `randc` variables",
+        "Only inside `soft` constraints"
+      ],
+      "answer_index": 2,
+      "explanation": "`randc` is strictly uniform cyclic permutation and cannot be weighted with `dist`."
+    },
+    {
+      "id": "m06_l03_q1",
+      "module_id": "m06",
+      "lesson_id": "m06_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `solve mode before data;` change?",
+      "options": [
+        "It removes `data` from randomization",
+        "Probability distribution order\u2014without changing the set of legal solutions",
+        "It makes `mode` a `randc` variable",
+        "It converts hard constraints to `soft`"
+      ],
+      "answer_index": 1,
+      "explanation": "`solve..before` biases distribution by choosing `mode` first while preserving the exact same solution space."
+    },
+    {
+      "id": "m06_l03_q2",
+      "module_id": "m06",
+      "lesson_id": "m06_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why are `soft` constraints useful in base transaction classes?",
+      "options": [
+        "They run 10\u00d7 faster in Verilator",
+        "They allow `X` values in `rand` fields",
+        "They act as defaults that inline `randomize() with` blocks can override without conflict",
+        "They automatically disable SVA"
+      ],
+      "answer_index": 2,
+      "explanation": "A conflicting hard inline constraint cleanly overrides a `soft` constraint instead of failing `randomize()`."
+    },
+    {
+      "id": "m06_l03_q3",
+      "module_id": "m06",
+      "lesson_id": "m06_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Without `solve mode before data`, what is `P(mode==1)` in `(mode==1) -> (data==0)` (1-bit `mode`, 8-bit `data`)?",
+      "options": [
+        "`50%`",
+        "`1 / 256`",
+        "`100%`",
+        "`1 / 257` (~0.39%)"
+      ],
+      "answer_index": 3,
+      "explanation": "1 solution has `mode=1, data=0` vs. 256 solutions with `mode=0, data=0..255` -> 1/257."
+    },
+    {
+      "id": "m06_l04_q1",
+      "module_id": "m06",
+      "lesson_id": "m06_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "When does `post_randomize()` execute?",
+      "options": [
+        "Before constraints are solved",
+        "Even when `randomize()` fails and returns `0`",
+        "Automatically right after `randomize()` succeeds",
+        "Only when called manually"
+      ],
+      "answer_index": 2,
+      "explanation": "`post_randomize()` runs automatically upon successful randomization."
+    },
+    {
+      "id": "m06_l04_q2",
+      "module_id": "m06",
+      "lesson_id": "m06_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Where is the best place to compute a packet's deterministic CRC-32 checksum?",
+      "options": [
+        "Inside a `dist` constraint",
+        "Inside `pre_randomize()`",
+        "Inside `always_comb`",
+        "Inside `post_randomize()` on a non-`rand` field"
+      ],
+      "answer_index": 3,
+      "explanation": "Computing deterministic checksums in `post_randomize()` avoids bogging down the constraint solver."
+    },
+    {
+      "id": "m06_l04_q3",
+      "module_id": "m06",
+      "lesson_id": "m06_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which constraint guarantees all elements of `payload[]` are distinct?",
+      "options": [
+        "`unique { payload };`",
+        "`distinct(payload);`",
+        "`payload.unique();`",
+        "`randc payload[];`"
+      ],
+      "answer_index": 0,
+      "explanation": "IEEE 1800 provides the `unique { array }` constraint operator."
+    },
+    {
+      "id": "m06_l05_q1",
+      "module_id": "m06",
+      "lesson_id": "m06_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why does `$urandom` preserve random stability better than legacy `$random`?",
+      "options": [
+        "`$urandom` is synthesizable",
+        "`$urandom` never repeats values",
+        "`$urandom` ignores simulation seeds",
+        "`$urandom` uses per-thread RNG state instead of one shared global RNG"
+      ],
+      "answer_index": 3,
+      "explanation": "Thread-local RNG prevents unrelated code edits from shifting another thread's stimulus."
+    },
+    {
+      "id": "m06_l05_q2",
+      "module_id": "m06",
+      "lesson_id": "m06_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `stim.srandom(4209)` accomplish?",
+      "options": [
+        "Sets the deterministic RNG seed for object `stim`",
+        "Runs 4209 randomizations",
+        "Disables all constraints on `stim`",
+        "Logs coverage to file `4209`"
+      ],
+      "answer_index": 0,
+      "explanation": "`srandom(seed)` initializes an object's internal RNG state deterministically."
+    },
+    {
+      "id": "m06_l05_q3",
+      "module_id": "m06",
+      "lesson_id": "m06_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How do DV engineers debug a rare failure found on seed `7712` in a 500-seed regression?",
+      "options": [
+        "Re-run 500 new random seeds hoping it appears again",
+        "Re-run that single test with seed `7712` and waveform dumping enabled",
+        "Disable assertions on seed `7712`",
+        "Switch from `logic` to `bit`"
+      ],
+      "answer_index": 1,
+      "explanation": "Seed reproducibility lets engineers replay the exact failing sequence with full waveforms."
+    },
+    {
+      "id": "m07_l01_q1",
+      "module_id": "m07",
+      "lesson_id": "m07_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What happens if you declare a `covergroup` but forget to call `new()`?",
+      "options": [
+        "It collects 0% coverage because no covergroup instance exists",
+        "It samples automatically on every clock",
+        "It throws a compile error",
+        "It defaults to 100% coverage"
+      ],
+      "answer_index": 0,
+      "explanation": "A `covergroup` declaration is only a blueprint until instantiated with `new()`."
+    },
+    {
+      "id": "m07_l01_q2",
+      "module_id": "m07",
+      "lesson_id": "m07_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which coverage metric can detect a specification feature that was NEVER coded into RTL?",
+      "options": [
+        "Line coverage",
+        "Functional coverage (`covergroup`)",
+        "Toggle coverage",
+        "Branch coverage"
+      ],
+      "answer_index": 1,
+      "explanation": "Code coverage only measures lines that exist in RTL; functional coverage checks against the spec."
+    },
+    {
+      "id": "m07_l01_q3",
+      "module_id": "m07",
+      "lesson_id": "m07_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why set `option.per_instance = 1;` inside a covergroup?",
+      "options": [
+        "To double the sampling rate",
+        "To exclude `ignore_bins`",
+        "To track coverage separately for each instance so one channel doesn't hide another's holes",
+        "To enable `illegal_bins`"
+      ],
+      "answer_index": 2,
+      "explanation": "Per-instance reporting ensures every instance meets coverage targets individually."
+    },
+    {
+      "id": "m07_l02_q1",
+      "module_id": "m07",
+      "lesson_id": "m07_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How many bins does `bins b[4] = {[0:15]};` create?",
+      "options": [
+        "`16` bins",
+        "`4` bins (each spanning 4 values)",
+        "`1` bin",
+        "`8` bins"
+      ],
+      "answer_index": 1,
+      "explanation": "Fixed array syntax `b[N]` partitions the range into `N` buckets."
+    },
+    {
+      "id": "m07_l02_q2",
+      "module_id": "m07",
+      "lesson_id": "m07_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What happens if a value matching `illegal_bins` is sampled?",
+      "options": [
+        "Coverage jumps to 100%",
+        "The value is silently ignored",
+        "The simulator reports a runtime error",
+        "Simulation pauses for 10ns"
+      ],
+      "answer_index": 2,
+      "explanation": "`illegal_bins` acts as a built-in functional check flagging forbidden values."
+    },
+    {
+      "id": "m07_l02_q3",
+      "module_id": "m07",
+      "lesson_id": "m07_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why add `iff (preset_n)` to a coverpoint?",
+      "options": [
+        "Disables `cross` coverage",
+        "Speeds up synthesis",
+        "Makes `bins` into `randc`",
+        "Prevents reset values (`0`) from falsely hitting `bins zero` during reset"
+      ],
+      "answer_index": 3,
+      "explanation": "Without `iff (preset_n)`, reset zeros falsely satisfy zero-value bins before any real test runs."
+    },
+    {
+      "id": "m07_l03_q1",
+      "module_id": "m07",
+      "lesson_id": "m07_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `bins b = (1'b1 => 1'b0);` inside a `coverpoint` measure?",
+      "options": [
+        "Whether `1` and `0` both occurred at any time",
+        "An SVA non-overlapping implication",
+        "A sampled value of `1` followed on the next sample by `0`",
+        "An `illegal_bins` check"
+      ],
+      "answer_index": 2,
+      "explanation": "`=>` in coverpoint bins tracks consecutive sample transitions."
+    },
+    {
+      "id": "m07_l03_q2",
+      "module_id": "m07",
+      "lesson_id": "m07_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What does `bins s3 = (1'b0[*3] => 1'b1);` cover?",
+      "options": [
+        "Any three `0`s anywhere in simulation",
+        "Three `1`s followed by `0`",
+        "A 3-bit bus equal to `1`",
+        "Three consecutive samples of `0` followed by `1`"
+      ],
+      "answer_index": 3,
+      "explanation": "`[*3]` requires 3 consecutive samples of `0` immediately before `1`."
+    },
+    {
+      "id": "m07_l03_q3",
+      "module_id": "m07",
+      "lesson_id": "m07_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How many transitions does `(0, 1 => 2, 3)` represent?",
+      "options": [
+        "`4` (`0=>2`, `0=>3`, `1=>2`, `1=>3`)",
+        "`2`",
+        "`1`",
+        "`6`"
+      ],
+      "answer_index": 0,
+      "explanation": "Comma-separated lists on both sides of `=>` expand to their Cartesian product."
+    },
+    {
+      "id": "m07_l04_q1",
+      "module_id": "m07",
+      "lesson_id": "m07_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "If `cp_op` has 3 active bins (+1 `ignore_bins`) and `cp_wait` has 2 bins, how many bins does `cross cp_op, cp_wait` track?",
+      "options": [
+        "`8` (4 \u00d7 2)",
+        "`5` (3 + 2)",
+        "`64`",
+        "`6` (3 \u00d7 2)"
+      ],
+      "answer_index": 3,
+      "explanation": "`ignore_bins` are excluded from cross products: 3 \u00d7 2 = 6."
+    },
+    {
+      "id": "m07_l04_q2",
+      "module_id": "m07",
+      "lesson_id": "m07_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which construct filters specific combinations inside a `cross` block?",
+      "options": [
+        "`binsof(...)` with `intersect {...}`",
+        "`always_comb`",
+        "`solve..before`",
+        "`$cast`"
+      ],
+      "answer_index": 0,
+      "explanation": "`binsof()` and `intersect` select exact cross-bin subsets for `ignore_bins` or `bins`."
+    },
+    {
+      "id": "m07_l04_q3",
+      "module_id": "m07",
+      "lesson_id": "m07_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why should you never cross two raw 32-bit buses without explicit coarse bins?",
+      "options": [
+        "Cross coverage only supports 1-bit signals",
+        "Auto-bin explosion creates thousands of meaningless bins and slows simulation",
+        "It causes a syntax error",
+        "It disables `get_coverage()`"
+      ],
+      "answer_index": 1,
+      "explanation": "Always bucket wide buses into meaningful corner ranges before crossing."
+    },
+    {
+      "id": "m07_l05_q1",
+      "module_id": "m07",
+      "lesson_id": "m07_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What is the right engineering action when a valid spec bin stays at 0% after 200 random seeds?",
+      "options": [
+        "Write a targeted constraint or directed sequence to hit that corner",
+        "Delete the coverpoint from the covergroup",
+        "Run 100,000 identical seeds with the same seed number",
+        "Disable `option.per_instance`"
+      ],
+      "answer_index": 0,
+      "explanation": "Targeted constraints close deep corners far faster and more reliably than blind seed spam."
+    },
+    {
+      "id": "m07_l05_q2",
+      "module_id": "m07",
+      "lesson_id": "m07_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which combination is required for DV tapeout signoff?",
+      "options": [
+        "100% line coverage alone",
+        "0 assertion/scoreboard failures + closed functional coverage + reviewed code coverage",
+        "Passing 1 random seed",
+        "0 compiler warnings alone"
+      ],
+      "answer_index": 1,
+      "explanation": "Functional coverage, code coverage, and clean assertions/scoreboards are all required."
+    },
+    {
+      "id": "m07_l05_q3",
+      "module_id": "m07",
+      "lesson_id": "m07_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which built-in method returns the current percentage of a covergroup instance?",
+      "options": [
+        "`cov_inst.percent()`",
+        "`$coverage(cov_inst)`",
+        "`cov_inst.get_inst_coverage()` (or `get_coverage()`)",
+        "`cov_inst.status()`"
+      ],
+      "answer_index": 2,
+      "explanation": "IEEE 1800 provides `get_coverage()` and `get_inst_coverage()` returning a `real` percentage `0.0..100.0`."
+    },
+    {
+      "id": "m08_l01_q1",
+      "module_id": "m08",
+      "lesson_id": "m08_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why must UVM components be created with `type_id::create()` rather than `new()`?",
+      "options": [
+        "Because `new()` is illegal in SystemVerilog classes",
+        "To enable UVM Factory type/instance overrides without editing environment code",
+        "To make UVM synthesizable",
+        "To skip `connect_phase`"
+      ],
+      "answer_index": 1,
+      "explanation": "`type_id::create()` consults the UVM Factory override table before constructing the object."
+    },
+    {
+      "id": "m08_l01_q2",
+      "module_id": "m08",
+      "lesson_id": "m08_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which constructor signature belongs to a `uvm_component`?",
+      "options": [
+        "`function new(string name);`",
+        "`function new();`",
+        "`function new(string name, uvm_component parent);`",
+        "`task new(uvm_phase phase);`"
+      ],
+      "answer_index": 2,
+      "explanation": "Components take `(name, parent)` to link into the UVM hierarchy."
+    },
+    {
+      "id": "m08_l01_q3",
+      "module_id": "m08",
+      "lesson_id": "m08_l01",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which macro registers a `uvm_sequence_item` with the Factory?",
+      "options": [
+        "`` `uvm_component_utils(my_item) ``",
+        "`` `uvm_agent_utils(my_item) ``",
+        "`` `uvm_phase_utils(my_item) ``",
+        "`` `uvm_object_utils(my_item) ``"
+      ],
+      "answer_index": 3,
+      "explanation": "Sequence items extend `uvm_object`, so they use `` `uvm_object_utils ``."
+    },
+    {
+      "id": "m08_l02_q1",
+      "module_id": "m08",
+      "lesson_id": "m08_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What happens if a UVM Driver forgets to call `seq_item_port.item_done()`?",
+      "options": [
+        "The Driver skips the next item automatically",
+        "UVM calls `drop_objection()`",
+        "The Sequence hangs forever inside `finish_item(req)`",
+        "It triggers a Factory override"
+      ],
+      "answer_index": 2,
+      "explanation": "`finish_item()` blocks until the Driver signals completion with `item_done()`."
+    },
+    {
+      "id": "m08_l02_q2",
+      "module_id": "m08",
+      "lesson_id": "m08_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "When should `req.randomize()` be called in a UVM sequence?",
+      "options": [
+        "Inside `build_phase`",
+        "After `finish_item(req)`",
+        "Inside `connect_phase`",
+        "Between `start_item(req)` and `finish_item(req)` (late randomization)"
+      ],
+      "answer_index": 3,
+      "explanation": "Late randomization ensures stimulus reflects current DUT state at arbitration time."
+    },
+    {
+      "id": "m08_l02_q3",
+      "module_id": "m08",
+      "lesson_id": "m08_l02",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which components exist inside a `UVM_PASSIVE` agent?",
+      "options": [
+        "Monitor only (no Sequencer or Driver)",
+        "Driver and Sequencer only",
+        "Scoreboard only",
+        "All three components"
+      ],
+      "answer_index": 0,
+      "explanation": "Passive agents only observe pins without driving them."
+    },
+    {
+      "id": "m08_l03_q1",
+      "module_id": "m08",
+      "lesson_id": "m08_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How many subscribers can connect to a single `uvm_analysis_port`?",
+      "options": [
+        "Exactly 1",
+        "At most 2",
+        "Exactly 1 Scoreboard only",
+        "0 to N (any number, including zero)"
+      ],
+      "answer_index": 3,
+      "explanation": "Analysis ports implement 1-to-many broadcasting and safely allow 0 subscribers."
+    },
+    {
+      "id": "m08_l03_q2",
+      "module_id": "m08",
+      "lesson_id": "m08_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Why is `write()` on `uvm_analysis_imp` a `function` instead of a `task`?",
+      "options": [
+        "So Monitor broadcasting executes in zero simulation time without blocking pin sampling",
+        "Because UVM has no tasks",
+        "To allow `#10ns` delays inside `write()`",
+        "Because functions can call `raise_objection`"
+      ],
+      "answer_index": 0,
+      "explanation": "A blocking subscriber would freeze the Monitor and cause it to miss clock edges."
+    },
+    {
+      "id": "m08_l03_q3",
+      "module_id": "m08",
+      "lesson_id": "m08_l03",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "How do you receive from two different Monitors in one UVM Scoreboard?",
+      "options": [
+        "Declare two `function void write()` methods with the same name",
+        "Use `` `uvm_analysis_imp_decl(_a/_b) `` or two `uvm_tlm_analysis_fifo`s",
+        "Connect both Monitors to `seq_item_port`",
+        "Use a global `wire`"
+      ],
+      "answer_index": 1,
+      "explanation": "Declaring suffixed imp macros or using analysis FIFOs cleanly separates multiple streams."
+    },
+    {
+      "id": "m08_l04_q1",
+      "module_id": "m08",
+      "lesson_id": "m08_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "In what order does `build_phase` execute across the UVM hierarchy?",
+      "options": [
+        "Top-down (Test \u2192 Env \u2192 Agent \u2192 Driver/Monitor)",
+        "Bottom-up (Driver \u2192 Agent \u2192 Env \u2192 Test)",
+        "In parallel across all components",
+        "Random order"
+      ],
+      "answer_index": 0,
+      "explanation": "Top-down execution lets parents configure `uvm_config_db` before creating children."
+    },
+    {
+      "id": "m08_l04_q2",
+      "module_id": "m08",
+      "lesson_id": "m08_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What happens if no component calls `phase.raise_objection(this)` in `run_phase`?",
+      "options": [
+        "Simulation runs forever",
+        "`run_phase` terminates immediately at time 0ns",
+        "`build_phase` is skipped",
+        "UVM throws a syntax error"
+      ],
+      "answer_index": 1,
+      "explanation": "With zero active objections, UVM immediately ends `run_phase`."
+    },
+    {
+      "id": "m08_l04_q3",
+      "module_id": "m08",
+      "lesson_id": "m08_l04",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Where is the best place to call `raise_objection` / `drop_objection`?",
+      "options": [
+        "Inside every `uvm_sequence_item`",
+        "Inside `scoreboard::write()`",
+        "In the top-level `uvm_test::run_phase()`",
+        "Inside `build_phase`"
+      ],
+      "answer_index": 2,
+      "explanation": "Test-level objections avoid performance overhead and simplify lifecycle management."
+    },
+    {
+      "id": "m08_l05_q1",
+      "module_id": "m08",
+      "lesson_id": "m08_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "When should `set_type_override` be called inside a derived test's `build_phase`?",
+      "options": [
+        "Inside `report_phase`",
+        "BEFORE `super.build_phase(phase)`",
+        "Inside `connect_phase`",
+        "After `run_phase`"
+      ],
+      "answer_index": 1,
+      "explanation": "Overrides must be registered before `super.build_phase` constructs the environment."
+    },
+    {
+      "id": "m08_l05_q2",
+      "module_id": "m08",
+      "lesson_id": "m08_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "What is the role of a UVM Virtual Sequence?",
+      "options": [
+        "Synthesizing RTL interfaces",
+        "Replacing the UVM Factory",
+        "Coordinating child sequences across multiple agent sequencers",
+        "Dumping FST waveforms"
+      ],
+      "answer_index": 2,
+      "explanation": "Virtual sequences orchestrate multi-bus SoC scenarios cleanly."
+    },
+    {
+      "id": "m08_l05_q3",
+      "module_id": "m08",
+      "lesson_id": "m08_l05",
+      "difficulty": "Core",
+      "tag": "DV",
+      "question": "Which class can replace `apb_seq_item` via `set_type_override`?",
+      "options": [
+        "Any `uvm_component`",
+        "Any SystemVerilog `interface`",
+        "Any `struct packed`",
+        "Any subclass extending `apb_seq_item` and registered with `` `uvm_object_utils ``"
+      ],
+      "answer_index": 3,
+      "explanation": "Factory overrides require inheritance from the base type plus Factory registration."
+    },
+    {
+      "id": "m01_bank_001",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What is the width and signedness of SystemVerilog `byte`?",
+      "options": [
+        "8-bit unsigned 4-state",
+        "8-bit unsigned 2-state",
+        "16-bit signed 2-state",
+        "8-bit signed 2-state"
+      ],
+      "answer_index": 3,
+      "explanation": "In IEEE 1800, `byte` is 8-bit signed 2-state (`-128..127`); use `byte unsigned` for `0..255`."
+    },
+    {
+      "id": "m01_bank_002",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "Given `logic [7:0] a = 8'b1010_xxxx;`, what does `(a == 8'b1010_xxxx)` evaluate to?",
+      "options": [
+        "`1'bX` (unknown)",
+        "`1'b1` (true)",
+        "`1'b0` (false)",
+        "Compile error"
+      ],
+      "answer_index": 0,
+      "explanation": "Logical equality `==` returns `X` if any compared bit is `X` or `Z`; use case equality `===` to match `X`/`Z` literally."
+    },
+    {
+      "id": "m01_bank_003",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "Which operator compares 4-state values including exact `X` and `Z` bit matching?",
+      "options": [
+        "`==` (logical equality)",
+        "`===` (case equality)",
+        "`==?` (wildcard equality)",
+        "`~^` (XNOR)"
+      ],
+      "answer_index": 1,
+      "explanation": "`===` returns strictly `1'b0` or `1'b1` by comparing `0, 1, X, Z` literally."
+    },
+    {
+      "id": "m01_bank_004",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What does `8'b1010_1100 ==? 8'b1010_xxxx` evaluate to?",
+      "options": [
+        "`1'bX`",
+        "`1'b0`",
+        "`1'b1` (true\u2014RHS `x`/`z` bits act as don't-cares)",
+        "Syntax error"
+      ],
+      "answer_index": 2,
+      "explanation": "Wildcard equality `==?` treats `x`/`z` on the RIGHT-HAND side as don't-care masks."
+    },
+    {
+      "id": "m01_bank_005",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "How do you delete all elements of a SystemVerilog queue `int q[$]`?",
+      "options": [
+        "`q.clear_all();`",
+        "`$free(q);`",
+        "`q.size() = 0;`",
+        "`q.delete();` (or `q = {};`)"
+      ],
+      "answer_index": 3,
+      "explanation": "Both `q.delete()` and assigning empty literal `{}` empty a queue cleanly."
+    },
+    {
+      "id": "m01_bank_006",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "Which built-in array locator method finds all indices where `arr[i] > 10`?",
+      "options": [
+        "`arr.find_index with (item > 10)`",
+        "`arr.filter(item > 10)`",
+        "`arr.search(> 10)`",
+        "`arr.where(i > 10)`"
+      ],
+      "answer_index": 0,
+      "explanation": "IEEE 1800 array locator methods use `with (item ...)` expressions."
+    },
+    {
+      "id": "m01_bank_007",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "In `typedef enum logic [1:0] {A, B, C} e_t; e_t x;`, what is `x` at time 0?",
+      "options": [
+        "`A` (`2'b00`)",
+        "`2'bXX` (because base type is 4-state `logic`)",
+        "`2'bZZ`",
+        "`C`"
+      ],
+      "answer_index": 1,
+      "explanation": "An enum with a 4-state base type initializes to `X`, helping catch missing resets!"
+    },
+    {
+      "id": "m01_bank_008",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "How do you pack 4 bytes `b3, b2, b1, b0` into a 32-bit word cleanly?",
+      "options": [
+        "`[b3, b2, b1, b0]`",
+        "`b3 + b2 + b1 + b0`",
+        "`{b3, b2, b1, b0}`",
+        "`pack(b3,b2,b1,b0)`"
+      ],
+      "answer_index": 2,
+      "explanation": "Concatenation `{...}` packs bit vectors from MSB to LSB."
+    },
+    {
+      "id": "m01_bank_009",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What is the result of `4'b1001 >>> 1` vs. `4'sb1001 >>> 1`?",
+      "options": [
+        "Both return `4'b1100`",
+        "Both return `4'b0100`",
+        "Syntax error",
+        "`4'b0100` (unsigned) vs. `4'sb1100` (signed arithmetic shift)"
+      ],
+      "answer_index": 3,
+      "explanation": "Arithmetic right shift `>>>` only sign-extends when the operand is `signed`!"
+    },
+    {
+      "id": "m01_bank_010",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "Which method checks if key `k` exists in associative array `mem` without creating a default entry?",
+      "options": [
+        "`mem.exists(k)`",
+        "`mem.has(k)`",
+        "`mem[k] != 0`",
+        "`$defined(mem[k])`"
+      ],
+      "answer_index": 0,
+      "explanation": "Reading `mem[k]` directly prints a warning if missing; `mem.exists(k)` returns `1` or `0` cleanly."
+    },
+    {
+      "id": "m01_bank_011",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "What does `typedef logic [7:0] byte_u_t;` accomplish?",
+      "options": [
+        "Instantiates an 8-bit flip-flop",
+        "Creates a reusable unsigned 4-state 8-bit type alias",
+        "Declares a 2-state signed integer",
+        "Creates a global macro"
+      ],
+      "answer_index": 1,
+      "explanation": "`typedef` defines clean custom types without instantiating hardware."
+    },
+    {
+      "id": "m01_bank_012",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What is the bit-width of `int` vs. `shortint` vs. `longint`?",
+      "options": [
+        "32-bit, 8-bit, 64-bit (4-state)",
+        "16-bit, 8-bit, 32-bit (unsigned)",
+        "32-bit, 16-bit, 64-bit (all 2-state signed)",
+        "Simulator-dependent"
+      ],
+      "answer_index": 2,
+      "explanation": "IEEE 1800 fixes `shortint`=16, `int`=32, `longint`=64 bits (all 2-state signed)."
+    },
+    {
+      "id": "m01_bank_013",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "Why does `logic [7:0] x = '1;` set `x` to `8'hFF` while `logic [7:0] x = 1;` sets `x` to `8'h01`?",
+      "options": [
+        "Both set `x` to `8'hFF`",
+        "Both set `x` to `8'h01`",
+        "`'1` is illegal in SystemVerilog",
+        "`'1` is a fill literal filling all bits with 1; `1` is integer 32'd1 truncated to 8'h01"
+      ],
+      "answer_index": 3,
+      "explanation": "Fill literals `'0`, `'1`, `'x`, `'z` replicate across every bit of the destination."
+    },
+    {
+      "id": "m01_bank_014",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "How do you resize a dynamic array `d[]` from 4 to 8 while PRESERVING existing elements?",
+      "options": [
+        "`d = new[8](d);`",
+        "`d = new[8];`",
+        "`d.resize(8);`",
+        "`d.push_back(4);`"
+      ],
+      "answer_index": 0,
+      "explanation": "`new[8](d)` copies old elements into the newly allocated 8-element array."
+    },
+    {
+      "id": "m01_bank_015",
+      "module_id": "m01",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What does `logic [7:0] mem [0:3] = '{default: 8'hAA};` do?",
+      "options": [
+        "Sets only `mem[0]` to `8'hAA`",
+        "Initializes all 4 unpacked entries to `8'hAA`",
+        "Causes a syntax error",
+        "Initializes bits `[7:0]` to `0`"
+      ],
+      "answer_index": 1,
+      "explanation": "Assignment pattern `'{default: val}` initializes every element of an unpacked array or struct."
+    },
+    {
+      "id": "m02_bank_016",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "Why should you never mix blocking `=` and non-blocking `<=` to the same register?",
+      "options": [
+        "Uses double the FPGA LUTs",
+        "Makes reset asynchronous",
+        "Disables `always_ff`",
+        "Creates undefined simulation races between Active and NBA regions"
+      ],
+      "answer_index": 3,
+      "explanation": "Mixing `=` and `<=` on one variable violates IEEE 1800 RTL coding guidelines and causes sim/synth mismatch."
+    },
+    {
+      "id": "m02_bank_017",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "In `always_ff @(posedge clk or negedge rst_n)`, why must `if (!rst_n)` come first?",
+      "options": [
+        "Because `negedge rst_n` triggers async reset; checking another signal first breaks standard DFF template synthesis",
+        "Because `rst_n` is always 2-state",
+        "To speed up simulation",
+        "Only for Verilator"
+      ],
+      "answer_index": 0,
+      "explanation": "Synthesis maps `if (!rst_n)` directly to the flip-flop's asynchronous clear/preset pin."
+    },
+    {
+      "id": "m02_bank_018",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What happens in a 2-FF CDC synchronizer if `async_in` pulses for only half a destination clock period?",
+      "options": [
+        "2-FF sync always stretches short pulses",
+        "The pulse may be completely missed (use a toggle-handshake or pulse synchronizer instead)",
+        "It causes a latch",
+        "It doubles the clock frequency"
+      ],
+      "answer_index": 1,
+      "explanation": "A 2-FF synchronizer requires the input pulse to be at least ~1.5\u20132\u00d7 the destination clock period."
+    },
+    {
+      "id": "m02_bank_019",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "How do you convert a 4-bit binary pointer `b` to Gray code?",
+      "options": [
+        "`b ^ (b << 1)`",
+        "`~b + 1`",
+        "`b ^ (b >> 1)`",
+        "`{b[0], b[3:1]}`"
+      ],
+      "answer_index": 2,
+      "explanation": "Binary-to-Gray is `bin ^ (bin >> 1)` so adjacent counts differ in strictly 1 bit."
+    },
+    {
+      "id": "m02_bank_020",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "Why is `casex` discouraged in synthesizable RTL compared to `casez` or `case inside`?",
+      "options": [
+        "`casex` is not supported in synthesis",
+        "`casex` infers flip-flops",
+        "`casex` only supports 2-bit selectors",
+        "`casex` treats `X` on the selector as a wildcard, masking genuine uninitialized `X` bugs in simulation!"
+      ],
+      "answer_index": 3,
+      "explanation": "`casex` matches `X` inputs to the first branch, hiding real reset/X-propagation bugs."
+    },
+    {
+      "id": "m02_bank_021",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "In a parameterized Sync FIFO of depth `32`, how many bits are needed for `wr_ptr` using the extra wrap-bit method?",
+      "options": [
+        "`6` bits (`$clog2(32) + 1 = 5 + 1`)",
+        "`5` bits",
+        "`32` bits",
+        "`4` bits"
+      ],
+      "answer_index": 0,
+      "explanation": "5 bits address 32 slots (`0..31`), and the 6th MSB distinguishes full from empty."
+    },
+    {
+      "id": "m02_bank_022",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "What bug happens if `always_comb` reads `y` on the RHS before assigning `y`?",
+      "options": [
+        "Pipeline stage insertion",
+        "Combinational feedback loop (zero-delay oscillation or latch)",
+        "Automatic reset",
+        "No effect"
+      ],
+      "answer_index": 1,
+      "explanation": "Reading an output before writing it inside `always_comb` creates an illegal combinational loop."
+    },
+    {
+      "id": "m02_bank_023",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "Compare One-Hot vs. Binary FSM state encoding on an FPGA.",
+      "options": [
+        "Binary always has faster Fmax",
+        "One-Hot cannot use `typedef enum`",
+        "One-Hot uses more FFs (1 per state) but simpler next-state decode and faster Fmax on LUT-rich FPGAs",
+        "Binary uses more FFs"
+      ],
+      "answer_index": 2,
+      "explanation": "FPGAs have abundant flip-flops per LUT, making One-Hot FSMs fast and compact in decode logic."
+    },
+    {
+      "id": "m02_bank_024",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "Which SystemVerilog block explicitly documents an intentional clock-gating latch?",
+      "options": [
+        "`always_comb`",
+        "`always_ff`",
+        "`initial`",
+        "`always_latch`"
+      ],
+      "answer_index": 3,
+      "explanation": "`always_latch` signals intentional latch inference so lint tools don't flag it as an error."
+    },
+    {
+      "id": "m02_bank_025",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What is metastability in a flip-flop?",
+      "options": [
+        "Output hovering at an indeterminate voltage/delay when D violates setup or hold time relative to the clock edge",
+        "A syntax error in `always_ff`",
+        "Shorting VDD to GND",
+        "Overflow of an 8-bit adder"
+      ],
+      "answer_index": 0,
+      "explanation": "Violating setup/hold causes the FF to take unpredictable time to resolve to 0 or 1."
+    },
+    {
+      "id": "m02_bank_026",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "How do you write a clean synchronous-reset `always_ff`?",
+      "options": [
+        "`always_ff @(posedge clk or negedge rst_n) ...`",
+        "`always_ff @(posedge clk) if (!rst_n) q <= '0; else q <= d;`",
+        "`always_comb if (!rst_n) q = '0;`",
+        "`assign q = rst_n ? d : '0;`"
+      ],
+      "answer_index": 1,
+      "explanation": "Omitting `negedge rst_n` from the sensitivity list makes reset purely synchronous."
+    },
+    {
+      "id": "m02_bank_027",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "Why does `priority if (a) y=1; else if (b) y=2;` warn in simulation when `a==0 && b==0`?",
+      "options": [
+        "Because `a` and `b` are 1-bit",
+        "Because blocking `=` is used",
+        "Because `priority if` asserts that at least one branch MUST match unless an `else` is provided",
+        "It never warns"
+      ],
+      "answer_index": 2,
+      "explanation": "`priority` requires at least one branch to match at runtime."
+    },
+    {
+      "id": "m02_bank_028",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "What does `generate for (genvar i = 0; i < N; i++) begin : g_lane ... end endgenerate` create?",
+      "options": [
+        "A sequential loop executing over `N` clocks",
+        "A dynamic array",
+        "A software thread",
+        "`N` parallel hardware instances with named hierarchy `g_lane[0]..g_lane[N-1]`"
+      ],
+      "answer_index": 3,
+      "explanation": "`generate for` unrolls at elaboration time into replicated physical hardware."
+    },
+    {
+      "id": "m02_bank_029",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What is the purpose of a skid buffer (elastic register slice) on a ready/valid interface?",
+      "options": [
+        "Breaks combinational timing paths on BOTH `valid`/`data` AND `ready` while sustaining 100% throughput",
+        "Converts APB3 to UART",
+        "Removes the clock",
+        "Halves bus width"
+      ],
+      "answer_index": 0,
+      "explanation": "A 2-entry skid buffer registers `ready` without inserting bubbles."
+    },
+    {
+      "id": "m02_bank_030",
+      "module_id": "m02",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "In a Sync FIFO, what happens if `wr_en && rd_en` are both high when the FIFO is neither full nor empty?",
+      "options": [
+        "The FIFO deadlocks",
+        "Both write and read occur on the same cycle and occupancy count stays constant",
+        "Only the write executes",
+        "Only the read executes"
+      ],
+      "answer_index": 1,
+      "explanation": "Simultaneous read and write advance both `wr_ptr` and `rd_ptr` by 1."
+    },
+    {
+      "id": "m03_bank_031",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "Can a SystemVerilog `interface` instantiate a submodule or SVA checker inside itself?",
+      "options": [
+        "No\u2014interfaces can only hold wire declarations",
+        "Only in UVM 1.2",
+        "Only if `virtual`",
+        "Yes\u2014interfaces can contain internal modules, assertions, tasks, and functions"
+      ],
+      "answer_index": 3,
+      "explanation": "Interfaces support full structural and verification encapsulation."
+    },
+    {
+      "id": "m03_bank_032",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "Why does `vif.cb.psel = 1'b1;` fail to compile?",
+      "options": [
+        "Clocking block outputs MUST be driven with non-blocking `<=`, not `=`",
+        "`psel` is an `input`",
+        "Clocking blocks can only drive 32-bit buses",
+        "Missing `assign`"
+      ],
+      "answer_index": 0,
+      "explanation": "IEEE 1800 \u00a714.16 requires synchronous drive syntax `<=` for clocking outputs."
+    },
+    {
+      "id": "m03_bank_033",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "What is a `generic` interface port (`module m (interface bus);`)?",
+      "options": [
+        "An illegal syntax",
+        "A port that accepts any interface type without naming it up front (parameterized at elaboration)",
+        "A 1-bit wire",
+        "A UVM analysis port"
+      ],
+      "answer_index": 1,
+      "explanation": "Generic `interface` ports allow polymorphic hardware binding at elaboration."
+    },
+    {
+      "id": "m03_bank_034",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What does `##2 vif.cb.psel <= 1'b0;` inside a clocking-block drive mean?",
+      "options": [
+        "Wait 2 nanoseconds",
+        "Drive `psel` twice",
+        "Wait 2 clocking-block cycles, then drive `psel <= 0`",
+        "Syntax error"
+      ],
+      "answer_index": 2,
+      "explanation": "Cycle delay `##N` inside a clocking drive waits `N` clocking events."
+    },
+    {
+      "id": "m03_bank_035",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "In AMBA APB3, which signal allows a slow peripheral to extend the ACCESS phase?",
+      "options": [
+        "Deasserting `psel`",
+        "Deasserting `penable`",
+        "Asserting `pwrite`",
+        "Holding `pready = 1'b0`"
+      ],
+      "answer_index": 3,
+      "explanation": "A slave inserts wait states by keeping `pready` low during ACCESS."
+    },
+    {
+      "id": "m03_bank_036",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "In AMBA APB3, can `penable` stay high for 2 consecutive cycles if `pready == 1` on the first cycle?",
+      "options": [
+        "No\u2014once `pready == 1` completes ACCESS, `penable` MUST drop on the next cycle (to IDLE or next SETUP)",
+        "Yes, for burst transfers",
+        "Yes, during writes only",
+        "APB3 has no `penable`"
+      ],
+      "answer_index": 0,
+      "explanation": "Every APB3 transfer ends on the cycle `psel && penable && pready` is high."
+    },
+    {
+      "id": "m03_bank_037",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "Why do we create a separate `mon_cb` clocking block for Monitors instead of reusing the Driver's `cb`?",
+      "options": [
+        "Because Monitors run on `negedge clk`",
+        "So Monitor signals are strictly `input #1step` and cannot accidentally drive the bus",
+        "To double memory speed",
+        "Because Drivers don't use `#1step`"
+      ],
+      "answer_index": 1,
+      "explanation": "Input-only `mon_cb` enforces passive observation."
+    },
+    {
+      "id": "m03_bank_038",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "In `apb3_if #(16, 32) bus0 (pclk, preset_n);`, how does a module declare a matching `slave` port?",
+      "options": [
+        "`module slv (virtual apb3_if bus);`",
+        "`module slv (input apb3_if bus);`",
+        "`module slv (apb3_if.slave bus);`",
+        "`module slv (modport slave bus);`"
+      ],
+      "answer_index": 2,
+      "explanation": "Interface ports use `interface_name.modport_name port_name`."
+    },
+    {
+      "id": "m03_bank_039",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What happens if `uvm_config_db#(virtual apb3_if)::get(...)` returns `0`?",
+      "options": [
+        "`vif` auto-binds to `tb_top`",
+        "Simulation retries in `connect_phase`",
+        "It is safely ignored",
+        "No matching `set()` was found\u2014immediately call `` `uvm_fatal `` to avoid a null-pointer crash"
+      ],
+      "answer_index": 3,
+      "explanation": "Always check the boolean return of `uvm_config_db::get()`."
+    },
+    {
+      "id": "m03_bank_040",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "What is the role of `pstrb[3:0]` in APB4 (extension of APB3)?",
+      "options": [
+        "Enables sparse byte-lane writes (1 bit per 8-bit byte of `pwdata`)",
+        "Selects which slave is active",
+        "Indicates read wait states",
+        "Resets the peripheral"
+      ],
+      "answer_index": 0,
+      "explanation": "`pstrb[i]` qualifies byte `i` of `pwdata` during write transfers."
+    },
+    {
+      "id": "m03_bank_041",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "In `clocking cb @(posedge clk); default input #1step output #0;`, what region does `output #0` drive in?",
+      "options": [
+        "Preponed region",
+        "Re-NBA region (after DUT Active/NBA, still avoiding race with Preponed sampling)",
+        "Postponed region",
+        "Before `posedge clk`"
+      ],
+      "answer_index": 1,
+      "explanation": "`#0` clocking outputs update in Re-NBA."
+    },
+    {
+      "id": "m03_bank_042",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "RTL",
+      "question": "Can an interface contain `parameter`s that control internal `generate` blocks?",
+      "options": [
+        "No\u2014only modules support `generate`",
+        "Only in Verilog-2001",
+        "Yes\u2014interfaces support parameters and `generate` constructs just like modules",
+        "Only without modports"
+      ],
+      "answer_index": 2,
+      "explanation": "Interfaces are full structural scopes supporting `parameter` and `generate`."
+    },
+    {
+      "id": "m03_bank_043",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "RTL",
+      "question": "What does AMBA APB3 require for `paddr`, `pwrite`, and `pwdata` during wait states (`!pready`)?",
+      "options": [
+        "They may toggle freely as long as `psel == 1`",
+        "Only `paddr` must remain stable",
+        "They must return to `0`",
+        "They MUST remain completely stable until `pready == 1`"
+      ],
+      "answer_index": 3,
+      "explanation": "All control/address/write-data signals must hold steady through SETUP and stalled ACCESS cycles."
+    },
+    {
+      "id": "m03_bank_044",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "Can a `virtual interface` point to a specific `modport` (`virtual apb3_if.monitor vif`)?",
+      "options": [
+        "Yes\u2014restricting the virtual interface handle to that modport's directional view",
+        "No\u2014modports cannot be used with `virtual`",
+        "Only in Verilator",
+        "Only inside `always_comb`"
+      ],
+      "answer_index": 0,
+      "explanation": "Adding `.monitor` to a `virtual interface` enforces read-only access inside the Monitor class."
+    },
+    {
+      "id": "m03_bank_045",
+      "module_id": "m03",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "RTL",
+      "question": "What happens if two modules both connect to `apb3_if.master` on the same interface instance?",
+      "options": [
+        "Automatic round-robin arbitration",
+        "Multi-driver compile error on `logic` signals `psel`, `penable`, `paddr`, etc.",
+        "Wire-AND resolution",
+        "Only the first master drives"
+      ],
+      "answer_index": 1,
+      "explanation": "`logic` signals inside an interface enforce single-driver safety."
+    },
+    {
+      "id": "m04_bank_046",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "SVA",
+      "question": "What does `$onehot0(grant)` return when `grant == 4'b0000`?",
+      "options": [
+        "`0` (False)",
+        "`X`",
+        "Compile error",
+        "`1` (True\u2014at most one bit is high, so zero bits high is legal)"
+      ],
+      "answer_index": 3,
+      "explanation": "`$onehot(x)` requires EXACTLY 1 bit high; `$onehot0(x)` allows 0 or 1 bit high."
+    },
+    {
+      "id": "m04_bank_047",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "SVA",
+      "question": "What does `$isunknown(paddr)` return when `paddr == 8'h1X`?",
+      "options": [
+        "`1` (True\u2014at least one bit is `X` or `Z`)",
+        "`0` (False)",
+        "`8'h01`",
+        "`1'bX`"
+      ],
+      "answer_index": 0,
+      "explanation": "`$isunknown(expr)` is essential for catching `X`-propagation on valid handshakes (`psel |-> !$isunknown(paddr)`)."
+    },
+    {
+      "id": "m04_bank_048",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "SVA",
+      "question": "Write the SVA sequence for '`a` high for 1 to 3 consecutive cycles followed on the next cycle by `b`'.",
+      "options": [
+        "`a[=1:3] ##0 b`",
+        "`a[*1:3] ##1 b`",
+        "`a ##[1:3] b`",
+        "`a |=> b[*3]`"
+      ],
+      "answer_index": 1,
+      "explanation": "`[*1:3]` is consecutive repetition; `##1` advances to the next clock cycle."
+    },
+    {
+      "id": "m04_bank_049",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "SVA",
+      "question": "What is the difference between `a ##1 b` and `a |=> b` when `a` is `0`?",
+      "options": [
+        "They behave identically",
+        "`a |=> b` fails when `a==0`",
+        "`a ##1 b` FAILS immediately when `a==0`; `a |=> b` passes vacuously when `a==0`",
+        "Both pass vacuously"
+      ],
+      "answer_index": 2,
+      "explanation": "Bare sequences without implication fail on every cycle the first term is false!"
+    },
+    {
+      "id": "m04_bank_050",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "SVA",
+      "question": "What does `a throughout b` mean in SVA?",
+      "options": [
+        "`b` must occur before `a`",
+        "`a` is checked only on the last cycle of `b`",
+        "`a` and `b` alternate",
+        "Expression `a` must stay continuously true during every clock tick of sequence `b`"
+      ],
+      "answer_index": 3,
+      "explanation": "`expr throughout seq` is ideal for checking `psel throughout (##1 penable ##[0:4] pready)`."
+    },
+    {
+      "id": "m04_bank_051",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "SVA",
+      "question": "What does `seq1 intersect seq2` require?",
+      "options": [
+        "Both `seq1` and `seq2` start on the same tick AND finish on the exact same clock tick",
+        "`seq1` and `seq2` share at least one tick",
+        "`seq1` finishes before `seq2`",
+        "Either `seq1` or `seq2` matches"
+      ],
+      "answer_index": 0,
+      "explanation": "`intersect` requires identical start and end lengths; `and` allows different end lengths."
+    },
+    {
+      "id": "m04_bank_052",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "SVA",
+      "question": "What does `first_match(req ##[1:5] ack)` do?",
+      "options": [
+        "Matches only at cycle 1",
+        "Stops matching after the earliest `ack` so later `ack`s don't spawn redundant assertion threads",
+        "Ignores the first `ack`",
+        "Disables `disable iff`"
+      ],
+      "answer_index": 1,
+      "explanation": "`first_match()` prevents multi-threaded antecedent explosions in `##[m:n]` ranges."
+    },
+    {
+      "id": "m04_bank_053",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "SVA",
+      "question": "What does `assume property (...)` mean in Formal Verification vs. Simulation?",
+      "options": [
+        "It is ignored by all tools",
+        "It forces RTL signals to 1",
+        "In Formal it constrains legal environment inputs; in Simulation it acts like an assertion checking inputs",
+        "It replaces `cover property`"
+      ],
+      "answer_index": 2,
+      "explanation": "Formal tools treat `assume` as input constraints and `assert` as proof goals."
+    },
+    {
+      "id": "m04_bank_054",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "SVA",
+      "question": "Why does `assert property (@(posedge clk) req |-> ##1 ack);` fail during reset if `disable iff` is missing?",
+      "options": [
+        "It doesn't fail during reset",
+        "Because `|->` requires `preset_n`",
+        "Because `##1` is illegal without `disable iff`",
+        "If `req` happens to be `1` during reset while `ack` is held `0`, the property evaluates and fails"
+      ],
+      "answer_index": 3,
+      "explanation": "Always guard concurrent assertions with `disable iff (!rst_n)`."
+    },
+    {
+      "id": "m04_bank_055",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "SVA",
+      "question": "What does `$fell(sig)` return on a `1 -> 0` vs. `X -> 0` transition?",
+      "options": [
+        "Returns `1` (True) for BOTH `1 -> 0` and `X -> 0`",
+        "Only for `1 -> 0`",
+        "Returns `X` for `X -> 0`",
+        "Returns `0` for both"
+      ],
+      "answer_index": 0,
+      "explanation": "Per IEEE 1800, `$fell` is true whenever the LSB transitions to `0` from `1`, `X`, or `Z`."
+    },
+    {
+      "id": "m04_bank_056",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "SVA",
+      "question": "How do you check that `grant` has strictly 1 bit asserted whenever `|grant` is true?",
+      "options": [
+        "`grant |-> $onehot0(grant)`",
+        "`(|grant) |-> $onehot(grant)`",
+        "`$rose(grant) |=> $stable(grant)`",
+        "`assert (grant == 1)`"
+      ],
+      "answer_index": 1,
+      "explanation": "`$onehot(grant)` verifies exactly one bit is `1` and all other bits are `0`."
+    },
+    {
+      "id": "m04_bank_057",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "SVA",
+      "question": "In `a |-> not (b ##1 c)`, what is being verified?",
+      "options": [
+        "`b` must be 0 forever",
+        "`a` must be 0",
+        "When `a` is true, the forbidden sequence `b` followed next cycle by `c` must NOT occur",
+        "Syntax error"
+      ],
+      "answer_index": 2,
+      "explanation": "`not (seq)` negates a property cleanly to forbid illegal protocol sequences."
+    },
+    {
+      "id": "m04_bank_058",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "SVA",
+      "question": "What does `sync_accept_on(flush)` do vs. `disable iff(rst)`?",
+      "options": [
+        "They are identical",
+        "`sync_accept_on` forces a failure",
+        "`disable iff` is synchronous",
+        "`sync_accept_on` terminates a property as a synchronous pass on clock edge; `disable iff` aborts asynchronously"
+      ],
+      "answer_index": 3,
+      "explanation": "`sync_accept_on` cleanly handles synchronous pipeline flushes."
+    },
+    {
+      "id": "m04_bank_059",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "SVA",
+      "question": "Can you write a `cover property` with an implication (`a |-> b`)?",
+      "options": [
+        "Avoid it\u2014implication inside `cover property` causes misleading vacuous-like matches; cover a bare sequence (`a ##1 b`) instead!",
+        "Yes, `|->` is required in `cover property`",
+        "It is a compile error",
+        "It only works with `bind`"
+      ],
+      "answer_index": 0,
+      "explanation": "Best practice: always use bare sequences (`a ##0 b` or `a ##1 b`) inside `cover property`."
+    },
+    {
+      "id": "m04_bank_060",
+      "module_id": "m04",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "SVA",
+      "question": "What does `$countones(vec)` return?",
+      "options": [
+        "Whether all bits are `1`",
+        "The number of `1` bits in `vec` (ignoring `0`, `X`, `Z`)",
+        "The bit width of `vec`",
+        "Parity XOR of `vec`"
+      ],
+      "answer_index": 1,
+      "explanation": "`$countones(vec)` counts bits equal to `1'b1`, handy for arbiter/ECC assertions."
+    },
+    {
+      "id": "m05_bank_061",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What is the difference between `local` and `protected` class members?",
+      "options": [
+        "Both are public",
+        "`local` is visible to subclasses; `protected` is not",
+        "`protected` is synthesizable",
+        "`local` is accessible ONLY inside the declaring class; `protected` is accessible in the class AND its subclasses"
+      ],
+      "answer_index": 3,
+      "explanation": "Encapsulation: `local` = private to class; `protected` = visible to derived classes."
+    },
+    {
+      "id": "m05_bank_062",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "If a subclass defines `function new()`, what happens to the base class `new()`?",
+      "options": [
+        "SystemVerilog implicitly calls `super.new()` first\u2014unless base `new()` requires arguments, in which case you MUST call `super.new(args)` explicitly!",
+        "Base `new()` is never called",
+        "It causes a memory leak",
+        "It overrides `super` automatically"
+      ],
+      "answer_index": 0,
+      "explanation": "Explicit `super.new(args)` must be the very first statement when the parent constructor takes required arguments."
+    },
+    {
+      "id": "m05_bank_063",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `this.addr = addr;` resolve inside a constructor `new(int addr)`?",
+      "options": [
+        "Allocates a new class",
+        "Distinguishes the class property `this.addr` from the constructor argument `addr`",
+        "Calls `super.new()`",
+        "Creates a static variable"
+      ],
+      "answer_index": 1,
+      "explanation": "`this` explicitly refers to the current object instance."
+    },
+    {
+      "id": "m05_bank_064",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "How does `event` (`-> ev; @(ev);` vs. `wait(ev.triggered);`) prevent same-delta race conditions?",
+      "options": [
+        "`@(ev)` always catches past triggers",
+        "Both behave identically",
+        "`wait(ev.triggered)` remains true for the entire time step even if `-> ev` fired earlier in the same delta cycle!",
+        "`ev.triggered` clears after 1ns"
+      ],
+      "answer_index": 2,
+      "explanation": "Using `wait(ev.triggered)` avoids deadlocks when trigger and wait happen at the same simulation timestamp."
+    },
+    {
+      "id": "m05_bank_065",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What is a `pure virtual` method inside a `virtual class`?",
+      "options": [
+        "A method that runs in 0ns",
+        "A static helper function",
+        "A deprecated Verilog task",
+        "A prototype with no body that every non-abstract subclass is FORCED by the compiler to implement"
+      ],
+      "answer_index": 3,
+      "explanation": "`pure virtual` enforces strict interface contracts across derived classes."
+    },
+    {
+      "id": "m05_bank_066",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "Why does `class A; task t(); ... endtask endclass` default to `automatic` lifetime inside classes?",
+      "options": [
+        "All class methods in SystemVerilog are implicitly `automatic` so concurrent calls on different objects don't collide",
+        "Class methods are `static` by default",
+        "Only `function` is automatic",
+        "Only when `virtual`"
+      ],
+      "answer_index": 0,
+      "explanation": "IEEE 1800 makes class methods `automatic` by default for thread safety."
+    },
+    {
+      "id": "m05_bank_067",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What does `extern function void display();` inside a class do?",
+      "options": [
+        "Imports a C++ DPI function",
+        "Declares the prototype inside the class so the full body can be implemented outside using `function void my_cls::display();`",
+        "Makes the function global",
+        "Marks it as `pure virtual`"
+      ],
+      "answer_index": 1,
+      "explanation": "`extern` keeps class headers clean and readable like C++ headers."
+    },
+    {
+      "id": "m05_bank_068",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What happens when `semaphore s = new(2);` and a thread calls `s.get(3);`?",
+      "options": [
+        "It takes 2 keys and continues",
+        "It returns `0` immediately",
+        "The thread blocks until at least 3 keys are available in `s`",
+        "Runtime fatal error"
+      ],
+      "answer_index": 2,
+      "explanation": "`get(N)` blocks until `N` keys are available; `try_get(N)` returns `0` immediately without blocking."
+    },
+    {
+      "id": "m05_bank_069",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What is the difference between `ref` and `inout` task/function arguments?",
+      "options": [
+        "They are identical",
+        "`ref` only works on 1-bit signals",
+        "`inout` cannot be used in tasks",
+        "`ref` passes a variable by reference (zero-copy, live updates visible immediately); `inout` copies in on call and copies out on return"
+      ],
+      "answer_index": 3,
+      "explanation": "Use `const ref` to pass large arrays/queues into functions with zero copy overhead and read-only safety."
+    },
+    {
+      "id": "m05_bank_070",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "How do you pass a large 10,000-element array into a function without copying it OR letting the function modify it?",
+      "options": [
+        "`function void inspect(const ref int arr[]);`",
+        "`function void inspect(input int arr[]);`",
+        "`function void inspect(output int arr[]);`",
+        "`function void inspect(static int arr[]);`"
+      ],
+      "answer_index": 0,
+      "explanation": "`const ref` combines zero-copy reference passing with compile-time immutability."
+    },
+    {
+      "id": "m05_bank_071",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "What happens if a `fork..join_none` block spawns inside a `function`?",
+      "options": [
+        "Always a compile error",
+        "Legal in SystemVerilog! A function can spawn `fork..join_none` as long as the function itself doesn't block",
+        "Converts the function to a task",
+        "Blocks until child finishes"
+      ],
+      "answer_index": 1,
+      "explanation": "IEEE 1800 allows `fork..join_none` inside functions because it returns in zero time."
+    },
+    {
+      "id": "m05_bank_072",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "Can a SystemVerilog class inherit from multiple base classes simultaneously?",
+      "options": [
+        "Yes, `extends A, B`",
+        "No inheritance exists in SV",
+        "No\u2014SV supports single class inheritance plus multiple `interface class` (`implements`) contracts",
+        "Only in UVM"
+      ],
+      "answer_index": 2,
+      "explanation": "IEEE 1800 uses Java-style single `extends` plus multiple `interface class` `implements`."
+    },
+    {
+      "id": "m05_bank_073",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `typedef class apb_env;` at the top of a file solve?",
+      "options": [
+        "Instantiates `apb_env`",
+        "Registers with UVM Factory",
+        "Creates a `virtual` class",
+        "Forward declaration allowing two classes to hold handles to each other before both are defined"
+      ],
+      "answer_index": 3,
+      "explanation": "Forward `typedef class` resolves circular class references cleanly."
+    },
+    {
+      "id": "m05_bank_074",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "What happens if you compare two class handles `if (t1 == t2)`?",
+      "options": [
+        "Checks if both handles point to the EXACT same object instance (not field-by-field equality!)",
+        "Compares all fields deeply",
+        "Compile error",
+        "Always returns 1"
+      ],
+      "answer_index": 0,
+      "explanation": "To compare field values, write a `compare()` method; `==` only compares handle addresses."
+    },
+    {
+      "id": "m05_bank_075",
+      "module_id": "m05",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What is the default value of an uninitialized class handle `apb_txn tr;`?",
+      "options": [
+        "An empty object",
+        "`null`",
+        "`X`",
+        "`0`"
+      ],
+      "answer_index": 1,
+      "explanation": "Uninitialized class handles are `null` until `tr = new();` is called."
+    },
+    {
+      "id": "m06_bank_076",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "How do you randomize ONLY `addr` on an object that has `rand addr, data, op`?",
+      "options": [
+        "`obj.addr.randomize();`",
+        "`$randomize(obj.addr);`",
+        "Not possible",
+        "`obj.randomize(addr);` (or turn off others with `rand_mode(0)`)"
+      ],
+      "answer_index": 3,
+      "explanation": "Passing variable names to `obj.randomize(addr)` treats all other `rand` fields as state variables for that call."
+    },
+    {
+      "id": "m06_bank_077",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `obj.data.rand_mode(0);` do?",
+      "options": [
+        "Freezes `obj.data` as a non-random state variable during subsequent `randomize()` calls",
+        "Deletes `data`",
+        "Sets `data` to `0`",
+        "Disables all constraints"
+      ],
+      "answer_index": 0,
+      "explanation": "`rand_mode(0)` selectively disables randomization on a single variable (or the whole object)."
+    },
+    {
+      "id": "m06_bank_078",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "Why does `constraint c { a < b < c; }` behave unexpectedly in SystemVerilog?",
+      "options": [
+        "It works like Python chained comparison",
+        "`(a < b)` evaluates to 1-bit `0` or `1`, then compares that bit to `c`! Write `(a < b) && (b < c);` instead",
+        "Compile error",
+        "It forces `a == b == c`"
+      ],
+      "answer_index": 1,
+      "explanation": "SystemVerilog does NOT support Python-style chained inequalities\u2014always use `&&`!"
+    },
+    {
+      "id": "m06_bank_079",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "How do you write an `if-else` constraint inside a `constraint` block?",
+      "options": [
+        "Only `?:` is allowed",
+        "`if` is illegal in constraints",
+        "`if (write) addr < 16'h100; else addr >= 16'h100;` (both `if-else` and `->` are bi-directional!)",
+        "Must use `always_comb`"
+      ],
+      "answer_index": 2,
+      "explanation": "Both `if-else` and `->` are legal and solved bi-directionally in constraint blocks."
+    },
+    {
+      "id": "m06_bank_080",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "How do you constrain a 32-bit `addr` to be 4-byte word-aligned?",
+      "options": [
+        "`addr % 4 == 1;`",
+        "`addr[31:30] == 2'b00;`",
+        "`addr & 2'b11;`",
+        "`addr[1:0] == 2'b00;`"
+      ],
+      "answer_index": 3,
+      "explanation": "Setting the bottom 2 bits to `2'b00` forces exact 4-byte alignment cleanly."
+    },
+    {
+      "id": "m06_bank_081",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "How do you constrain a 16-bit vector `v` to be a power of 2 (one-hot)?",
+      "options": [
+        "`$countones(v) == 1;`",
+        "`v % 2 == 0;`",
+        "`v > 0;`",
+        "`unique { v };`"
+      ],
+      "answer_index": 0,
+      "explanation": "`$countones(v) == 1` guarantees strictly one bit is `1`, i.e., an exact power of 2!"
+    },
+    {
+      "id": "m06_bank_082",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "What happens when a derived class declares a `constraint` with the EXACT same name as a base class `constraint`?",
+      "options": [
+        "Both constraints are ANDed together",
+        "The derived constraint OVERRIDES (replaces) the base class constraint of the same name",
+        "Compile error",
+        "The base constraint wins"
+      ],
+      "answer_index": 1,
+      "explanation": "Same-named constraints override; differently-named constraints are ANDed together."
+    },
+    {
+      "id": "m06_bank_083",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "How do you write a constraint requiring `sum` of dynamic array `arr[]` elements to equal `100`?",
+      "options": [
+        "`sum(arr) == 100;`",
+        "`arr.sum() == 100;` (watch 8-bit overflow!)",
+        "`arr.sum() with (int'(item)) == 100;`",
+        "`foreach (arr[i]) arr[i] == 100;`"
+      ],
+      "answer_index": 2,
+      "explanation": "Casting `int'(item)` inside `sum() with (...)` prevents silent 8-bit byte overflow when summing byte arrays!"
+    },
+    {
+      "id": "m06_bank_084",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "Why can `arr.sum() == 100` fail unexpectedly on `rand byte arr[]`?",
+      "options": [
+        "`sum()` only works on queues",
+        "`byte` cannot be `rand`",
+        "It never fails",
+        "Because `arr.sum()` accumulates in the element's 8-bit signed `byte` width, causing overflow wrap-around; use `arr.sum() with (int'(item))`"
+      ],
+      "answer_index": 3,
+      "explanation": "Classic senior DV interview gotcha: array reduction methods use element bit-width unless cast with `with (int'(item))`."
+    },
+    {
+      "id": "m06_bank_085",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `std::randomize(x) with { x inside {[10:20]}; };` allow?",
+      "options": [
+        "Randomizing standalone/module variables without wrapping them inside a `class`",
+        "Randomizing synthesizable RTL",
+        "Disabling seeds",
+        "Creating a `randc` array"
+      ],
+      "answer_index": 0,
+      "explanation": "`std::randomize()` invokes the constraint solver directly on local/module variables."
+    },
+    {
+      "id": "m06_bank_086",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What does `randcase` do in a testbench?",
+      "options": [
+        "Synthesizes a random mux",
+        "Randomly selects one procedural branch weighted by integer probabilities",
+        "Replaces `unique case` in RTL",
+        "Disables `constraint` blocks"
+      ],
+      "answer_index": 1,
+      "explanation": "`randcase` is a clean procedural way to pick weighted test scenarios (e.g., `70: do_write(); 30: do_read();`)."
+    },
+    {
+      "id": "m06_bank_087",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "Can a function be called inside a constraint (`y == calc_crc(x);`)?",
+      "options": [
+        "No, functions are forbidden in constraints",
+        "Only `task`s are allowed",
+        "Yes, if the function has no side effects\u2014and the solver treats `x` as solved BEFORE `y` automatically!",
+        "Only `static` functions"
+      ],
+      "answer_index": 2,
+      "explanation": "Functions in constraints impose implicit `solve inputs before output` ordering."
+    },
+    {
+      "id": "m06_bank_088",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "In `obj.randomize() with { addr == local::addr; };`, what does `local::addr` refer to?",
+      "options": [
+        "A `local` private member of `obj`",
+        "Address `0`",
+        "Global `$unit::addr`",
+        "The `addr` variable in the CALLER's local scope rather than `obj.addr`"
+      ],
+      "answer_index": 3,
+      "explanation": "`local::` disambiguates caller-scope variables when they share a name with class properties."
+    },
+    {
+      "id": "m06_bank_089",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `disable soft addr;` inside a constraint do?",
+      "options": [
+        "Cancels all lower-priority `soft` constraints previously applied to `addr`",
+        "Disables `addr` randomization",
+        "Makes `addr` constant `0`",
+        "Triggers `$fatal`"
+      ],
+      "answer_index": 0,
+      "explanation": "`disable soft` cleanly clears inherited soft constraints before applying new ones."
+    },
+    {
+      "id": "m06_bank_090",
+      "module_id": "m06",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "Why should you avoid `rand` signed variables in `a + b == 10` without range bounds?",
+      "options": [
+        "Signed variables cannot be `rand`",
+        "Overflow wrap-around produces huge negative/positive pairs (e.g. `a=2000000000, b=-1999999990`) that still satisfy mod-2^32 equality",
+        "Solvers only support unsigned",
+        "It causes a syntax error"
+      ],
+      "answer_index": 1,
+      "explanation": "Always bound signed operands explicitly to avoid modular arithmetic wrap-around surprises."
+    },
+    {
+      "id": "m07_bank_091",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What is the default maximum number of auto-generated bins (`option.auto_bin_max`) for an unbinned coverpoint?",
+      "options": [
+        "`256`",
+        "`16`",
+        "`1024`",
+        "`64`"
+      ],
+      "answer_index": 3,
+      "explanation": "IEEE 1800 sets `option.auto_bin_max = 64` by default."
+    },
+    {
+      "id": "m07_bank_092",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `option.at_least = 5;` inside a coverpoint require?",
+      "options": [
+        "Each bin must be hit at least 5 times before it counts as 100% covered",
+        "At least 5 bins must exist",
+        "The simulation must run 5 clocks",
+        "At least 5 instances must be created"
+      ],
+      "answer_index": 0,
+      "explanation": "`option.at_least` sets the minimum hit threshold per bin."
+    },
+    {
+      "id": "m07_bank_093",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "What does `bins other = default;` do to total functional coverage percentage?",
+      "options": [
+        "It counts toward 100% coverage",
+        "`default` bins catch unmatched values for debug but are EXCLUDED from the coverage percentage calculation!",
+        "It causes a runtime error like `illegal_bins`",
+        "It deletes all other bins"
+      ],
+      "answer_index": 1,
+      "explanation": "Per IEEE 1800 \u00a719.5, `default` bins do not contribute to coverage percentage."
+    },
+    {
+      "id": "m07_bank_094",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What is the difference between `option.weight` and `type_option.weight`?",
+      "options": [
+        "They are identical",
+        "`option.weight` is synthesizable",
+        "`option.weight` weights an instance's coverpoint/cross; `type_option.weight` weights the covergroup type in merged coverage",
+        "`type_option` disables sampling"
+      ],
+      "answer_index": 2,
+      "explanation": "Use `weight = 0` on helper coverpoints that exist solely to build a `cross`!"
+    },
+    {
+      "id": "m07_bank_095",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "Why might you set `option.weight = 0;` on `cp_a` and `cp_b` while keeping `cx_ab` weight = 1?",
+      "options": [
+        "To disable `cx_ab`",
+        "To delete `cp_a`",
+        "To ignore `iff`",
+        "So total covergroup coverage reflects ONLY the `cross` combinations without being inflated by individual coverpoints"
+      ],
+      "answer_index": 3,
+      "explanation": "Setting helper coverpoint weights to 0 gives an honest cross-only score."
+    },
+    {
+      "id": "m07_bank_096",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What is **Toggle Coverage** in code coverage?",
+      "options": [
+        "Measures whether every RTL signal bit transitioned both `0 -> 1` and `1 -> 0`",
+        "Measures whether `covergroup` ran",
+        "Measures FSM state transitions only",
+        "Measures SVA pass count"
+      ],
+      "answer_index": 0,
+      "explanation": "Toggle coverage catches stuck-at-0/1 wires and unused bus bits."
+    },
+    {
+      "id": "m07_bank_097",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What is a wildcard bin (`wildcard bins odd = {4'b???1};`)?",
+      "options": [
+        "Matches only `X` bits",
+        "Matches any 4-bit value whose LSB is `1` (`?`, `x`, `z` act as don't-cares)",
+        "Creates 16 separate bins",
+        "Illegal in IEEE 1800"
+      ],
+      "answer_index": 1,
+      "explanation": "`wildcard bins` neatly group bit-mask patterns like odd/even or address regions."
+    },
+    {
+      "id": "m07_bank_098",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "How do you pass arguments into a `covergroup` so one definition works for multiple signals?",
+      "options": [
+        "`covergroup cg_bus #(int W);`",
+        "Covergroups cannot take arguments",
+        "`covergroup cg_bus(ref logic [7:0] sig, input string name);`",
+        "Use global `$unit` wires"
+      ],
+      "answer_index": 2,
+      "explanation": "Passing `ref` arguments (or sample arguments `with function sample(apb_txn tr)`) makes covergroups cleanly reusable."
+    },
+    {
+      "id": "m07_bank_099",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "How do you sample a `covergroup` directly with a transaction argument inside a UVM subscriber?",
+      "options": [
+        "`@(t) cg;`",
+        "`cg.write(t);`",
+        "`$sample(cg, t);`",
+        "`covergroup cg with function sample(apb_txn t); ... endgroup` and call `cg.sample(t);`"
+      ],
+      "answer_index": 3,
+      "explanation": "`with function sample(T t)` is the cleanest UVM pattern\u2014no need to copy fields into member variables first."
+    },
+    {
+      "id": "m07_bank_100",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What does `option.goal = 95;` specify?",
+      "options": [
+        "Sets the target signoff goal for that covergroup/coverpoint to 95% in coverage reports",
+        "Stops simulation at 95%",
+        "Caps coverage at 95%",
+        "Limits bins to 95"
+      ],
+      "answer_index": 0,
+      "explanation": "`option.goal` configures target thresholds in signoff reports without halting simulation."
+    },
+    {
+      "id": "m07_bank_101",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "What does `bins b = (0 => 1 => 0);` track?",
+      "options": [
+        "Any `0` or `1`",
+        "A 3-sample sequence: `0`, then `1`, then `0` on consecutive samples",
+        "A 3-bit value `3'b010`",
+        "An SVA property"
+      ],
+      "answer_index": 1,
+      "explanation": "Chained `=>` tracks multi-step value transition sequences."
+    },
+    {
+      "id": "m07_bank_102",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "DV",
+      "question": "What happens if `cp_op` has `bins all[] = {[0:5]};` and `0..4` are hit once each, while `5` has 0 hits?",
+      "options": [
+        "`100%`",
+        "`0%`",
+        "Coverpoint coverage is `5 / 6 = 83.3%`",
+        "`50%`"
+      ],
+      "answer_index": 2,
+      "explanation": "Coverage = (number of bins meeting `at_least`) / (total active bins)."
+    },
+    {
+      "id": "m07_bank_103",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "What is **Expression / Condition Coverage**?",
+      "options": [
+        "Measures class inheritance depth",
+        "Measures comment density",
+        "Measures `covergroup` count",
+        "Measures whether every sub-term of a boolean expression (`if (a && b || c)`) independently toggled the outcome"
+      ],
+      "answer_index": 3,
+      "explanation": "Expression/MC-DC coverage catches untested boolean clauses inside complex RTL `if` conditions."
+    },
+    {
+      "id": "m07_bank_104",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "DV",
+      "question": "Which built-in covergroup method stops sampling during a power-down period and resumes later?",
+      "options": [
+        "`cov.stop();` and `cov.start();`",
+        "`cov.pause();` and `cov.play();`",
+        "`disable cov;`",
+        "`cov.delete();`"
+      ],
+      "answer_index": 0,
+      "explanation": "`start()` and `stop()` dynamically control covergroup sampling."
+    },
+    {
+      "id": "m07_bank_105",
+      "module_id": "m07",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "DV",
+      "question": "Why is **FSM Coverage** important alongside Line Coverage?",
+      "options": [
+        "FSM coverage replaces functional coverage",
+        "Line coverage can hit every `case` branch without exercising every legal state-to-state arc in the state diagram",
+        "Line coverage ignores `case` statements",
+        "FSM coverage only applies to Moore machines"
+      ],
+      "answer_index": 1,
+      "explanation": "FSM coverage tracks both visited states AND every legal transition arc."
+    },
+    {
+      "id": "m08_bank_106",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "What is the difference between `uvm_config_db` and `uvm_resource_db`?",
+      "options": [
+        "`uvm_resource_db` is newer and replaces `uvm_config_db`",
+        "They cannot store `virtual interface`",
+        "`uvm_config_db` only stores integers",
+        "`uvm_config_db` is a hierarchy-aware wrapper on top of `uvm_resource_db` with strict precedence (higher components win in `build_phase`)"
+      ],
+      "answer_index": 3,
+      "explanation": "Always prefer `uvm_config_db` for hierarchical component configuration."
+    },
+    {
+      "id": "m08_bank_107",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "UVM",
+      "question": "In `uvm_config_db#(int)::set(this, \"env.agent*\", \"is_active\", UVM_PASSIVE);`, what does `*` match?",
+      "options": [
+        "Any component whose hierarchical name under `this` starts with `env.agent`",
+        "Only `env`",
+        "All `uvm_object`s",
+        "Syntax error"
+      ],
+      "answer_index": 0,
+      "explanation": "Wildcards (`*`) configure multiple matching agents cleanly."
+    },
+    {
+      "id": "m08_bank_108",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "What is the difference between `uvm_tlm_analysis_fifo` and `uvm_analysis_imp`?",
+      "options": [
+        "`uvm_analysis_imp` buffers transactions forever",
+        "`uvm_tlm_analysis_fifo` buffers incoming transactions in an internal mailbox so a Scoreboard's `run_phase` can pull them with blocking `get()`",
+        "They are identical",
+        "FIFOs only work in Drivers"
+      ],
+      "answer_index": 1,
+      "explanation": "Analysis FIFOs decouple zero-time Monitor `write()` from time-consuming Scoreboard comparison tasks."
+    },
+    {
+      "id": "m08_bank_109",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "UVM",
+      "question": "Why do we use `` `uvm_info ``, `` `uvm_warning ``, `` `uvm_error ``, `` `uvm_fatal `` instead of `$display`?",
+      "options": [
+        "`$display` doesn't work in SystemVerilog",
+        "UVM macros synthesize to UART",
+        "UVM reporting supports runtime verbosity filtering (`+UVM_VERBOSITY=UVM_HIGH`), severity overrides, file logging, and automatic test pass/fail tallies",
+        "UVM macros run faster than `$display`"
+      ],
+      "answer_index": 2,
+      "explanation": "UVM's report server standardizes verbosity control and regression error counting."
+    },
+    {
+      "id": "m08_bank_110",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "What is the difference between `m_sequencer` and `p_sequencer` inside a UVM sequence?",
+      "options": [
+        "They are identical",
+        "`p_sequencer` is for passive agents",
+        "`m_sequencer` is in the Driver",
+        "`m_sequencer` is the generic `uvm_sequencer_base` handle; `p_sequencer` (declared via `` `uvm_declare_p_sequencer ``) is the typed handle to your custom sequencer subclass"
+      ],
+      "answer_index": 3,
+      "explanation": "Use `p_sequencer` when a virtual sequence needs to access handles (`apb_seqr`, `axi_seqr`) stored on a custom virtual sequencer."
+    },
+    {
+      "id": "m08_bank_111",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "UVM",
+      "question": "What happens when `seq.start(seqr)` is called?",
+      "options": [
+        "UVM executes `pre_body()`, `body()`, and `post_body()` on `seq` bound to `seqr`",
+        "UVM calls `build_phase` on `seq`",
+        "It kills the sequencer",
+        "It compiles the sequence"
+      ],
+      "answer_index": 0,
+      "explanation": "`seq.start(seqr)` launches the sequence lifecycle on the target sequencer."
+    },
+    {
+      "id": "m08_bank_112",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "What is UVM RAL (Register Abstraction Layer)?",
+      "options": [
+        "A clock-tree synthesis tool",
+        "A high-level object model of DUT control/status registers (`uvm_reg`, `uvm_reg_block`) supporting frontdoor bus reads/writes, mirrored value prediction, and backdoor peek/poke",
+        "A replacement for `uvm_driver`",
+        "A Verilog linter"
+      ],
+      "answer_index": 1,
+      "explanation": "RAL decouples register tests from raw bus addresses and powers built-in bit-bash/reset tests."
+    },
+    {
+      "id": "m08_bank_113",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "UVM",
+      "question": "What is the difference between **Frontdoor** and **Backdoor** register access in UVM RAL?",
+      "options": [
+        "Backdoor uses APB3 pins",
+        "Frontdoor runs in 0ns",
+        "Frontdoor drives real bus cycles (APB/AXI) via an Adapter; Backdoor accesses RTL flip-flops directly via HDL path in 0 simulation time",
+        "Both consume 0ns"
+      ],
+      "answer_index": 2,
+      "explanation": "Backdoor speeds up giant SRAM/register initialization while frontdoor verifies the real bus decoder."
+    },
+    {
+      "id": "m08_bank_114",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "UVM",
+      "question": "Why should you call `phase.phase_done.set_drain_time(this, 50ns);` in `test::run_phase`?",
+      "options": [
+        "Delays `build_phase` by 50ns",
+        "Skips `check_phase`",
+        "Slows down the clock",
+        "Allows in-flight DUT pipeline transactions to finish and reach the Monitor/Scoreboard after the last sequence drops its objection"
+      ],
+      "answer_index": 3,
+      "explanation": "Drain time prevents premature cutoff while the last transaction is still exiting the DUT."
+    },
+    {
+      "id": "m08_bank_115",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "Which UVM phases are **functions** (0-time) vs. **tasks** (time-consuming)?",
+      "options": [
+        "`build`, `connect`, `end_of_elaboration`, `extract`, `check`, `report` are functions; ONLY `run_phase` (and its 12 sub-phases like `reset`/`main`) are tasks",
+        "All UVM phases are tasks",
+        "All UVM phases are functions",
+        "Only `build_phase` is a task"
+      ],
+      "answer_index": 0,
+      "explanation": "Only run-time execution phases consume simulation time."
+    },
+    {
+      "id": "m08_bank_116",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "UVM",
+      "question": "How does a testbench select which UVM test runs from the simulator command line?",
+      "options": [
+        "`-DTEST=apb_err_test`",
+        "`+UVM_TESTNAME=apb_err_test` passed to `run_test()`",
+        "`--uvm-seq=apb_err_test`",
+        "Hardcoding `apb_err_test` in `tb_top`"
+      ],
+      "answer_index": 1,
+      "explanation": "Calling `run_test()` with no argument lets `+UVM_TESTNAME=...` pick any registered test without recompiling!"
+    },
+    {
+      "id": "m08_bank_117",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "What is a UVM **Phase Jump** or `uvm_heartbeat` used for?",
+      "options": [
+        "They generate clocks",
+        "They replace `uvm_scoreboard`",
+        "`uvm_heartbeat` detects hung/deadlocked components that stop raising activity within a window; phase jumps reset/restart phases dynamically",
+        "They dump waveforms"
+      ],
+      "answer_index": 2,
+      "explanation": "Heartbeats catch silent simulation hangs before hitting multi-hour LSF timeouts."
+    },
+    {
+      "id": "m08_bank_118",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Applied",
+      "tag": "UVM",
+      "question": "What does `seqr.lock(this)` vs. `seqr.grab(this)` do on a sequencer?",
+      "options": [
+        "Both kill the sequencer",
+        "`grab()` is non-exclusive",
+        "They are deprecated",
+        "`lock()` waits its normal turn in the arbitration queue then gets exclusive access; `grab()` jumps to the front immediately for urgent interrupts"
+      ],
+      "answer_index": 3,
+      "explanation": "Use `grab()` for high-priority interrupt service sequences."
+    },
+    {
+      "id": "m08_bank_119",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Debug",
+      "tag": "UVM",
+      "question": "What happens if `end_of_elaboration_phase` calls `uvm_top.print_topology()`?",
+      "options": [
+        "Prints the complete instantiated UVM component tree (`uvm_test_top.env.agent...`) for easy debug",
+        "Deletes unused components",
+        "Runs the first sequence",
+        "Starts synthesis"
+      ],
+      "answer_index": 0,
+      "explanation": "`print_topology()` is the fastest way to verify your Factory overrides and agent wiring."
+    },
+    {
+      "id": "m08_bank_120",
+      "module_id": "m08",
+      "lesson_id": null,
+      "difficulty": "Interview",
+      "tag": "UVM",
+      "question": "In `uvm_driver::run_phase`, what is the difference between `get_next_item()` + `item_done()` vs. `get()`?",
+      "options": [
+        "They are identical",
+        "`get_next_item()` keeps the item in the sequencer FIFO until `item_done()` is called; `get()` pops and completes handshake immediately (useful for pipelined drivers)",
+        "`get()` blocks forever",
+        "`get_next_item()` is non-blocking"
+      ],
+      "answer_index": 1,
+      "explanation": "Pipelined drivers use `get()` + `put_response()` so multiple bus transactions can overlap in flight."
+    }
+  ]
+}

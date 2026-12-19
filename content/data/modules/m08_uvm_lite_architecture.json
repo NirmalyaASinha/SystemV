@@ -1,0 +1,431 @@
+{
+  "id": "m08",
+  "num": "Module 8",
+  "slug": "uvm_lite_architecture",
+  "title": "UVM-Lite & Industry Testbench Architecture",
+  "track": "dv",
+  "tier": "pro",
+  "exec_tag": "industry-sv-standard",
+  "est_hours": 5.5,
+  "overview": "Master production UVM (IEEE 1800.2): uvm_sequence_item, Sequencer/Driver/Monitor Agents, uvm_analysis_port Scoreboards, uvm_config_db, Phases & Objections, and Factory Overrides.",
+  "paired_labs": [
+    "lab11_uvm_lite_apb.sv"
+  ],
+  "lessons": [
+    {
+      "id": "m08_l01",
+      "title": "8.1 UVM Hierarchy, Registration Macros & type_id::create()",
+      "topic_focus": "The UVM Factory & component tree",
+      "ieee_ref": "IEEE 1800.2 (UVM 1.2 / 2020)",
+      "verilog_vs_sv": {
+        "verilog_2001": "Hardcoded `new()` calls locked testbench environments to one fixed transaction or driver class.",
+        "systemverilog_2023": "Register classes with `` `uvm_object_utils `` / `` `uvm_component_utils `` and construct via `::type_id::create()` to unlock Factory overrides."
+      },
+      "deep_theory": [
+        "Every UVM class inherits from either **`uvm_object`** (transient data like `uvm_sequence_item`, constructor takes `string name`) or **`uvm_component`** (persistent hierarchy like Driver/Monitor/Agent/Env, constructor takes `string name, uvm_component parent`).",
+        "Always instantiate UVM classes using `apb_drv::type_id::create(\"drv\", this)` instead of `new()`. This routes creation through the **UVM Factory**, letting any test swap `apb_seq_item` for `apb_err_item` in 1 line without modifying a single file of the verification environment!"
+      ],
+      "worked_example": {
+        "code": "class apb_seq_item extends uvm_sequence_item;\n  rand logic [15:0] paddr;\n  rand logic [31:0] pwdata;\n  logic      [31:0] prdata;\n  rand bit          pwrite;\n  `uvm_object_utils(apb_seq_item)\n  function new(string name = \"apb_seq_item\");\n    super.new(name);\n  endfunction\nendclass",
+        "trace_notes": "Registering with `` `uvm_object_utils `` automatically generates the `type_id` proxy used by `apb_seq_item::type_id::create(...)`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Calling `drv = new(\"drv\", this);` inside `build_phase`.",
+          "fix": "Always call `drv = apb_driver::type_id::create(\"drv\", this);`.",
+          "why": "Direct `new()` bypasses the UVM Factory and silently breaks type/instance overrides."
+        },
+        {
+          "bad": "Passing `(name, parent)` to a `uvm_sequence_item` constructor.",
+          "fix": "`uvm_object` takes `(string name)`; `uvm_component` takes `(string name, uvm_component parent)`.",
+          "why": "Data items are not permanent nodes in the UVM component tree."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why does `uvm_component::new` require a `parent` argument while `uvm_object::new` does not?",
+          "a": "`uvm_component` forms the static hierarchical testbench tree (`uvm_top.uvm_test_top.env.agent.drv`) for phase execution and `uvm_config_db` scoping; `uvm_object` represents transient data/sequences."
+        },
+        {
+          "q": "What is the difference between `set_type_override_by_type` and `set_inst_override_by_type`?",
+          "a": "Type override replaces ALL instances of that class globally; instance override replaces only instances matching a specific hierarchical path."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab11_uvm_lite_apb.sv",
+        "task": "Verify `apb_seq_item`, `apb_scoreboard`, and `apb_agent` all use proper UVM macros and `type_id::create()`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m08_l01_q1",
+          "question": "Why must UVM components be created with `type_id::create()` rather than `new()`?",
+          "options": [
+            "Because `new()` is illegal in SystemVerilog classes",
+            "To enable UVM Factory type/instance overrides without editing environment code",
+            "To make UVM synthesizable",
+            "To skip `connect_phase`"
+          ],
+          "answer_index": 1,
+          "explanation": "`type_id::create()` consults the UVM Factory override table before constructing the object."
+        },
+        {
+          "id": "m08_l01_q2",
+          "question": "Which constructor signature belongs to a `uvm_component`?",
+          "options": [
+            "`function new(string name);`",
+            "`function new();`",
+            "`function new(string name, uvm_component parent);`",
+            "`task new(uvm_phase phase);`"
+          ],
+          "answer_index": 2,
+          "explanation": "Components take `(name, parent)` to link into the UVM hierarchy."
+        },
+        {
+          "id": "m08_l01_q3",
+          "question": "Which macro registers a `uvm_sequence_item` with the Factory?",
+          "options": [
+            "`` `uvm_component_utils(my_item) ``",
+            "`` `uvm_agent_utils(my_item) ``",
+            "`` `uvm_phase_utils(my_item) ``",
+            "`` `uvm_object_utils(my_item) ``"
+          ],
+          "answer_index": 3,
+          "explanation": "Sequence items extend `uvm_object`, so they use `` `uvm_object_utils ``."
+        }
+      ]
+    },
+    {
+      "id": "m08_l02",
+      "title": "8.2 Sequences, Sequencer & Driver Handshake (get_next_item)",
+      "topic_focus": "Stimulus-to-pin separation",
+      "ieee_ref": "IEEE 1800.2 \u00a714\u2013\u00a715",
+      "verilog_vs_sv": {
+        "verilog_2001": "Hardcoding pin wiggles inside every test made adding new tests slow and brittle.",
+        "systemverilog_2023": "Sequences generate abstract items (`start_item`/`finish_item`); the Driver pulls them via `seq_item_port.get_next_item()` and drives pins."
+      },
+      "deep_theory": [
+        "In UVM, **Sequences** define *what* to send (protocol-level intent), while the **Driver** defines *how* to wiggle pins. Inside `sequence::body()`, call `start_item(req)` \u2192 `req.randomize()` \u2192 `finish_item(req)`. Inside `driver::run_phase()`, loop forever calling `seq_item_port.get_next_item(req)` \u2192 drive DUT pins \u2192 `seq_item_port.item_done()`.",
+        "Connect them in `agent::connect_phase()`: `drv.seq_item_port.connect(seqr.seq_item_export);` (only when `is_active == UVM_ACTIVE`!)."
+      ],
+      "worked_example": {
+        "code": "// Sequence body:\nvirtual task body();\n  apb_seq_item req = apb_seq_item::type_id::create(\"req\");\n  start_item(req);\n  if (!req.randomize()) `uvm_fatal(\"SEQ\", \"Rand failed\")\n  finish_item(req);\nendtask\n\n// Driver loop:\nforever begin\n  seq_item_port.get_next_item(req);\n  drive_apb_pins(req);\n  seq_item_port.item_done();\nend",
+        "trace_notes": "`finish_item(req)` blocks until the Driver calls `item_done()`, guaranteeing clean backpressure between sequence and bus."
+      },
+      "pitfalls": [
+        {
+          "bad": "Randomizing `req` BEFORE `start_item(req)`.",
+          "fix": "Always randomize BETWEEN `start_item(req)` and `finish_item(req)` (late randomization).",
+          "why": "Late randomization lets constraints reflect the DUT's latest state right when the sequencer grants arbitration."
+        },
+        {
+          "bad": "Forgetting `seq_item_port.item_done()` in the Driver.",
+          "fix": "Pair every `get_next_item()` with `item_done()`.",
+          "why": "Missing `item_done()` deadlocks `finish_item()` forever!"
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Explain the exact 4-step handshake between a UVM Sequence and Driver.",
+          "a": "1) Sequence calls `start_item(req)` (waits for sequencer grant); 2) Sequence randomizes `req` and calls `finish_item(req)` (sends to driver); 3) Driver receives via `get_next_item(req)` and drives pins; 4) Driver calls `item_done()`, unblocking `finish_item()`."
+        },
+        {
+          "q": "What is the difference between a `UVM_ACTIVE` and `UVM_PASSIVE` agent?",
+          "a": "Active instantiates Sequencer + Driver + Monitor; Passive instantiates ONLY the Monitor (for observing internal buses)."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab11_uvm_lite_apb.sv",
+        "task": "Implement the `apb_write_seq::body()` handshake (`start_item` / `randomize` / `finish_item`) in `lab11_uvm_lite_apb.sv`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m08_l02_q1",
+          "question": "What happens if a UVM Driver forgets to call `seq_item_port.item_done()`?",
+          "options": [
+            "The Driver skips the next item automatically",
+            "UVM calls `drop_objection()`",
+            "The Sequence hangs forever inside `finish_item(req)`",
+            "It triggers a Factory override"
+          ],
+          "answer_index": 2,
+          "explanation": "`finish_item()` blocks until the Driver signals completion with `item_done()`."
+        },
+        {
+          "id": "m08_l02_q2",
+          "question": "When should `req.randomize()` be called in a UVM sequence?",
+          "options": [
+            "Inside `build_phase`",
+            "After `finish_item(req)`",
+            "Inside `connect_phase`",
+            "Between `start_item(req)` and `finish_item(req)` (late randomization)"
+          ],
+          "answer_index": 3,
+          "explanation": "Late randomization ensures stimulus reflects current DUT state at arbitration time."
+        },
+        {
+          "id": "m08_l02_q3",
+          "question": "Which components exist inside a `UVM_PASSIVE` agent?",
+          "options": [
+            "Monitor only (no Sequencer or Driver)",
+            "Driver and Sequencer only",
+            "Scoreboard only",
+            "All three components"
+          ],
+          "answer_index": 0,
+          "explanation": "Passive agents only observe pins without driving them."
+        }
+      ]
+    },
+    {
+      "id": "m08_l03",
+      "title": "8.3 Monitor, Analysis Ports & Golden Scoreboard",
+      "topic_focus": "1-to-many TLM broadcasting",
+      "ieee_ref": "IEEE 1800.2 \u00a712",
+      "verilog_vs_sv": {
+        "verilog_2001": "Tightly coupling Monitor to Scoreboard meant editing the Monitor every time you added a Coverage Collector.",
+        "systemverilog_2023": "Monitor broadcasts completed transactions via `uvm_analysis_port`; Scoreboard and Coverage subscribe via `uvm_analysis_imp::write()`."
+      },
+      "deep_theory": [
+        "The **Monitor** passively watches `vif.mon_cb` pins, reconstructs each completed APB3 transfer into an `apb_seq_item`, and calls `ap.write(tr)` on its `uvm_analysis_port`. Zero, one, or ten subscribers (Scoreboard, Functional Coverage, Protocol Logger) can connect to `ap` in `env::connect_phase()`.",
+        "Because `write()` is a zero-time **function**, it cannot block\u2014Scoreboards update their associative-array golden reference model immediately and flag mismatches with `` `uvm_error(\"SCB\", ...) ``."
+      ],
+      "worked_example": {
+        "code": "class apb_scoreboard extends uvm_scoreboard;\n  `uvm_component_utils(apb_scoreboard)\n  uvm_analysis_imp #(apb_seq_item, apb_scoreboard) ap_imp;\n  logic [31:0] ref_mem [logic [15:0]];\n  function new(string name, uvm_component parent);\n    super.new(name, parent); ap_imp = new(\"ap_imp\", this);\n  endfunction\n  function void write(apb_seq_item t);\n    if (t.pwrite) ref_mem[t.paddr] = t.pwdata;\n    else if (t.prdata !== ref_mem[t.paddr])\n      `uvm_error(\"SCB\", $sformatf(\"Mismatch @0x%04h\", t.paddr))\n  endfunction\nendclass",
+        "trace_notes": "Every APB write updates `ref_mem`; every APB read compares DUT `prdata` against `ref_mem[paddr]` in zero time."
+      },
+      "pitfalls": [
+        {
+          "bad": "Reusing one transaction handle in Monitor without cloning before `ap.write(tr)`.",
+          "fix": "Create a fresh `apb_seq_item::type_id::create(\"tr\")` per observed bus transfer.",
+          "why": "Subscribers often store handles in queues; reusing one handle corrupts stored items."
+        },
+        {
+          "bad": "Connecting a `uvm_analysis_port` with `blocking_put_port`.",
+          "fix": "Connect `mon.ap.connect(sb.ap_imp)` (or `uvm_tlm_analysis_fifo`).",
+          "why": "Analysis ports broadcast non-blocking zero-time `write()` calls."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What if a Scoreboard needs to receive transactions from TWO different monitors (e.g., input and output)?",
+          "a": "Use `` `uvm_analysis_imp_decl(_in) `` and `` `uvm_analysis_imp_decl(_out) `` to create distinct `write_in()` and `write_out()` methods, OR use two `uvm_tlm_analysis_fifo`s."
+        },
+        {
+          "q": "Is it an error if a `uvm_analysis_port` has 0 connected subscribers?",
+          "a": "No! Unlike `seq_item_port`, a `uvm_analysis_port` permits 0 to N subscribers."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab11_uvm_lite_apb.sv",
+        "task": "Extend `apb_scoreboard::write()` to track `pass_cnt` and `err_cnt`, and print a summary in `report_phase()`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m08_l03_q1",
+          "question": "How many subscribers can connect to a single `uvm_analysis_port`?",
+          "options": [
+            "Exactly 1",
+            "At most 2",
+            "Exactly 1 Scoreboard only",
+            "0 to N (any number, including zero)"
+          ],
+          "answer_index": 3,
+          "explanation": "Analysis ports implement 1-to-many broadcasting and safely allow 0 subscribers."
+        },
+        {
+          "id": "m08_l03_q2",
+          "question": "Why is `write()` on `uvm_analysis_imp` a `function` instead of a `task`?",
+          "options": [
+            "So Monitor broadcasting executes in zero simulation time without blocking pin sampling",
+            "Because UVM has no tasks",
+            "To allow `#10ns` delays inside `write()`",
+            "Because functions can call `raise_objection`"
+          ],
+          "answer_index": 0,
+          "explanation": "A blocking subscriber would freeze the Monitor and cause it to miss clock edges."
+        },
+        {
+          "id": "m08_l03_q3",
+          "question": "How do you receive from two different Monitors in one UVM Scoreboard?",
+          "options": [
+            "Declare two `function void write()` methods with the same name",
+            "Use `` `uvm_analysis_imp_decl(_a/_b) `` or two `uvm_tlm_analysis_fifo`s",
+            "Connect both Monitors to `seq_item_port`",
+            "Use a global `wire`"
+          ],
+          "answer_index": 1,
+          "explanation": "Declaring suffixed imp macros or using analysis FIFOs cleanly separates multiple streams."
+        }
+      ]
+    },
+    {
+      "id": "m08_l04",
+      "title": "8.4 UVM Phases, Objections & uvm_config_db",
+      "topic_focus": "Controlling simulation lifecycle cleanly",
+      "ieee_ref": "IEEE 1800.2 \u00a79 & \u00a7C",
+      "verilog_vs_sv": {
+        "verilog_2001": "Random `#10000ns; $finish;` delays either cut off slow tests early or wasted hours running idle clocks.",
+        "systemverilog_2023": "Phases execute in strict order (`build` top-down \u2192 `connect` bottom-up \u2192 `run` parallel); **objections** end simulation the instant all sequences finish."
+      },
+      "deep_theory": [
+        "UVM executes standardized phases: **`build_phase`** (top-down so parents can configure children via `uvm_config_db::set` before children call `get`), **`connect_phase`** (bottom-up wiring TLM ports), **`run_phase`** (time-consuming parallel tasks), and **`check_phase`/`report_phase`** (final pass/fail summary).",
+        "Inside `test::run_phase()`, you MUST call `phase.raise_objection(this)` before starting sequences and `phase.drop_objection(this)` afterward\u2014otherwise `run_phase` exits at **0ns**!"
+      ],
+      "worked_example": {
+        "code": "virtual task run_phase(uvm_phase phase);\n  apb_write_seq seq = apb_write_seq::type_id::create(\"seq\");\n  phase.raise_objection(this);\n  seq.start(env.agent.seqr);\n  phase.drop_objection(this);\nendtask",
+        "trace_notes": "Simulation stays alive while `seq.start(...)` runs and cleanly advances to `report_phase` the exact cycle `drop_objection` reaches 0."
+      },
+      "pitfalls": [
+        {
+          "bad": "Raising/dropping objections inside every single transaction of a 100,000-item sequence.",
+          "fix": "Raise/drop objections at the **Test** level (once per test).",
+          "why": "Per-item objections cause massive UVM simulation slowdown."
+        },
+        {
+          "bad": "Forgetting `super.build_phase(phase)` in derived components.",
+          "fix": "Always call `super.build_phase(phase)` first.",
+          "why": "Base class configuration hooks won't execute otherwise."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "Why does `build_phase` run top-down while `connect_phase` runs bottom-up?",
+          "a": "Top-down `build_phase` lets higher-level tests/envs set `uvm_config_db` values and Factory overrides before child components are created; bottom-up `connect_phase` wires sub-components before parents connect them."
+        },
+        {
+          "q": "Your UVM test compiles with 0 errors and finishes at 0ns without running any stimulus. What's the #1 cause?",
+          "a": "Missing `phase.raise_objection(this)` inside `run_phase`!"
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab11_uvm_lite_apb.sv",
+        "task": "Add `run_phase` with `raise_objection`/`drop_objection` and `uvm_config_db::get` for `vif`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m08_l04_q1",
+          "question": "In what order does `build_phase` execute across the UVM hierarchy?",
+          "options": [
+            "Top-down (Test \u2192 Env \u2192 Agent \u2192 Driver/Monitor)",
+            "Bottom-up (Driver \u2192 Agent \u2192 Env \u2192 Test)",
+            "In parallel across all components",
+            "Random order"
+          ],
+          "answer_index": 0,
+          "explanation": "Top-down execution lets parents configure `uvm_config_db` before creating children."
+        },
+        {
+          "id": "m08_l04_q2",
+          "question": "What happens if no component calls `phase.raise_objection(this)` in `run_phase`?",
+          "options": [
+            "Simulation runs forever",
+            "`run_phase` terminates immediately at time 0ns",
+            "`build_phase` is skipped",
+            "UVM throws a syntax error"
+          ],
+          "answer_index": 1,
+          "explanation": "With zero active objections, UVM immediately ends `run_phase`."
+        },
+        {
+          "id": "m08_l04_q3",
+          "question": "Where is the best place to call `raise_objection` / `drop_objection`?",
+          "options": [
+            "Inside every `uvm_sequence_item`",
+            "Inside `scoreboard::write()`",
+            "In the top-level `uvm_test::run_phase()`",
+            "Inside `build_phase`"
+          ],
+          "answer_index": 2,
+          "explanation": "Test-level objections avoid performance overhead and simplify lifecycle management."
+        }
+      ]
+    },
+    {
+      "id": "m08_l05",
+      "title": "8.5 Factory Overrides, Virtual Sequences & UVM-Lite Signoff",
+      "topic_focus": "Scaling to multi-interface SoCs",
+      "ieee_ref": "IEEE 1800.2 \u00a78 & \u00a715",
+      "verilog_vs_sv": {
+        "verilog_2001": "Coordinating simultaneous APB3 config + AXI DMA traffic required messy global event flags.",
+        "systemverilog_2023": "Factory overrides swap error items in 1 line; **Virtual Sequences** coordinate multiple agent sequencers cleanly."
+      },
+      "deep_theory": [
+        "Because every component uses `type_id::create()`, a targeted error test simply extends `base_test` and adds ONE line in `build_phase`: `apb_seq_item::type_id::set_type_override(apb_err_item::get_type());`\u2014instantly injecting `PSLVERR` tests across the entire unmodified environment!",
+        "When an SoC has multiple interfaces (e.g., APB3 control + AXI data), a **Virtual Sequence** runs on a Virtual Sequencer (or `null` sequencer with handles to `apb_seqr` and `axi_seqr`) to orchestrate concurrent `fork..join` traffic across buses."
+      ],
+      "worked_example": {
+        "code": "class apb_err_test extends apb_base_test;\n  `uvm_component_utils(apb_err_test)\n  function new(string name, uvm_component parent); super.new(name, parent); endfunction\n  virtual function void build_phase(uvm_phase phase);\n    apb_seq_item::type_id::set_type_override(apb_err_item::get_type());\n    super.build_phase(phase);\n  endfunction\nendclass",
+        "trace_notes": "Setting the override BEFORE `super.build_phase(phase)` guarantees every created `apb_seq_item` becomes an `apb_err_item`."
+      },
+      "pitfalls": [
+        {
+          "bad": "Calling `set_type_override` AFTER `super.build_phase(phase)`.",
+          "fix": "Register Factory overrides BEFORE `super.build_phase(phase)` creates child components.",
+          "why": "Overrides only affect objects created AFTER the override is registered."
+        },
+        {
+          "bad": "Putting `virtual` sequence traffic on a single physical bus sequencer.",
+          "fix": "Use a Virtual Sequence holding handles to each sub-sequencer.",
+          "why": "Keeps physical agents completely independent and reusable."
+        }
+      ],
+      "interview_drills": [
+        {
+          "q": "What is a Virtual Sequence in UVM?",
+          "a": "A coordinating sequence that does not generate pin items itself; instead it starts child sequences on multiple sub-agent sequencers (e.g., APB + AXI) in parallel or sequence."
+        },
+        {
+          "q": "Why must Factory overrides be set before `super.build_phase(phase)`?",
+          "a": "Because `super.build_phase()` instantiates the environment and agents\u2014any component already created won't be retroactively replaced."
+        }
+      ],
+      "practice_exercise": {
+        "lab_file": "labs/starter/lab11_uvm_lite_apb.sv",
+        "task": "Write `apb_err_item extends apb_seq_item` forcing illegal address `16'hFFFF` and wire a Factory override in `apb_err_test`.",
+        "est_minutes": 8
+      },
+      "inline_checks": [
+        {
+          "id": "m08_l05_q1",
+          "question": "When should `set_type_override` be called inside a derived test's `build_phase`?",
+          "options": [
+            "Inside `report_phase`",
+            "BEFORE `super.build_phase(phase)`",
+            "Inside `connect_phase`",
+            "After `run_phase`"
+          ],
+          "answer_index": 1,
+          "explanation": "Overrides must be registered before `super.build_phase` constructs the environment."
+        },
+        {
+          "id": "m08_l05_q2",
+          "question": "What is the role of a UVM Virtual Sequence?",
+          "options": [
+            "Synthesizing RTL interfaces",
+            "Replacing the UVM Factory",
+            "Coordinating child sequences across multiple agent sequencers",
+            "Dumping FST waveforms"
+          ],
+          "answer_index": 2,
+          "explanation": "Virtual sequences orchestrate multi-bus SoC scenarios cleanly."
+        },
+        {
+          "id": "m08_l05_q3",
+          "question": "Which class can replace `apb_seq_item` via `set_type_override`?",
+          "options": [
+            "Any `uvm_component`",
+            "Any SystemVerilog `interface`",
+            "Any `struct packed`",
+            "Any subclass extending `apb_seq_item` and registered with `` `uvm_object_utils ``"
+          ],
+          "answer_index": 3,
+          "explanation": "Factory overrides require inheritance from the base type plus Factory registration."
+        }
+      ]
+    }
+  ]
+}

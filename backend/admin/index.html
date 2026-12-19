@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SystemV. Admin Console</title>
+  <link rel="stylesheet" href="/admin/admin.css" />
+</head>
+<body>
+  <!-- Auth Gate -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card stack">
+      <div class="row" style="justify-content:space-between;">
+        <div class="wordmark">SystemV<span class="dot">.</span> <span class="badge">Admin</span></div>
+        <button id="auth-theme-btn" class="btn sm" type="button">Light</button>
+      </div>
+      <p style="margin:4px 0 8px;font-size:13.5px;color:var(--muted);">
+        Sign in with your authorized LearnVLSI Firebase admin account to manage courses, labs, MCQs, Gemini AI KB, and Pro user approvals.
+      </p>
+
+      <div id="firebase-login-box" class="stack">
+        <button id="btn-google-login" class="btn primary" type="button">Sign in with Google (Firebase)</button>
+        <div style="text-align:center;font-size:11.5px;color:var(--muted);">or email &amp; password</div>
+        <input id="login-email" type="email" placeholder="nirmalyasinha@learnvlsi.in" />
+        <input id="login-password" type="password" placeholder="Password" />
+        <button id="btn-email-login" class="btn" type="button">Sign in with Email</button>
+      </div>
+
+      <div id="dev-token-box" class="stack hidden" style="padding-top:12px;border-top:1px solid var(--border);">
+        <div class="badge warn">Local Dev Mode Enabled</div>
+        <input id="dev-token-input" type="password" placeholder="Enter DEV_ADMIN_TOKEN from .env" />
+        <button id="btn-dev-login" class="btn" type="button">Unlock with Dev Token</button>
+      </div>
+
+      <div id="auth-error" style="font-size:12.5px;color:var(--danger);"></div>
+    </div>
+  </section>
+
+  <!-- Main Admin Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="wordmark" style="font-size:19px;">SystemV<span class="dot">.</span> <span class="badge">Admin</span></div>
+        <button id="theme-toggle" class="btn sm" type="button">Light</button>
+      </div>
+
+      <button class="nav-btn active" data-tab="overview">Overview</button>
+      <button class="nav-btn" data-tab="pro-requests">
+        <span>Pro Requests</span>
+        <span id="nav-pending-badge" class="badge warn hidden">0</span>
+      </button>
+      <button class="nav-btn" data-tab="users">Users &amp; Roles</button>
+      <button class="nav-btn" data-tab="modules">Modules &amp; Lessons</button>
+      <button class="nav-btn" data-tab="quizzes">MCQ Quiz Bank</button>
+      <button class="nav-btn" data-tab="arena">Arena &amp; .sv Labs</button>
+      <button class="nav-btn" data-tab="guides">Study Guides &amp; AI KB</button>
+      <button class="nav-btn" data-tab="audit">Audit Logs</button>
+
+      <div class="sidebar-footer">
+        <div id="admin-email-label">Signed in</div>
+        <div class="row">
+          <button id="btn-backup-zip" class="btn sm" type="button">Backup ZIP</button>
+          <button id="btn-logout" class="btn sm danger" type="button">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- OVERVIEW -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="topbar">
+          <h1>Dashboard Overview</h1>
+          <button id="btn-refresh-overview" class="btn sm" type="button">Refresh</button>
+        </div>
+        <div class="kpi-grid" id="overview-kpis"></div>
+        <div class="kpi-grid" id="overview-content-stats"></div>
+        <div class="card">
+          <h3 style="margin-top:0;">Integration Health (MongoDB Atlas, Firebase Auth &amp; Google Gemini)</h3>
+          <div id="overview-integrations" class="row" style="gap:16px;"></div>
+        </div>
+      </section>
+
+      <!-- PRO REQUESTS -->
+      <section id="tab-pro-requests" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>Pro Upgrade Requests</h1>
+          <div class="row">
+            <select id="pro-filter" style="width:auto;">
+              <option value="all">All Statuses</option>
+              <option value="pending" selected>Pending Only</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <button id="btn-reload-pro" class="btn sm" type="button">Reload</button>
+          </div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Plan &amp; Amount</th>
+                <th>Payment Ref / UTR</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pro-requests-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- USERS -->
+      <section id="tab-users" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>Users &amp; Pro Access</h1>
+          <div class="row">
+            <input id="user-search" type="search" placeholder="Search email or username..." style="width:240px;" />
+            <button id="btn-search-users" class="btn sm primary" type="button">Search</button>
+          </div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Role</th>
+                <th>Entitlements</th>
+                <th>Expiry (SystemV)</th>
+                <th>XP</th>
+                <th>Manage</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- MODULES & LESSONS -->
+      <section id="tab-modules" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>Modules &amp; Lessons CMS</h1>
+          <div class="row">
+            <button id="btn-new-module" class="btn sm" type="button">+ New Module</button>
+            <button id="btn-ai-draft-lesson" class="btn sm primary" type="button">Draft Lesson with Gemini</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <h4 style="margin:0 0 10px;">Modules</h4>
+            <div id="modules-list"></div>
+          </div>
+          <div class="card stack">
+            <div class="row" style="justify-content:space-between;">
+              <h3 id="module-editor-title" style="margin:0;">Select a Module</h3>
+              <button id="btn-save-module" class="btn primary sm" type="button">Save Module JSON</button>
+            </div>
+            <p style="margin:0;font-size:12.5px;color:var(--muted);">
+              Edit any module metadata or lessons array below. Atomic backup is automatically saved to <code>.backups/</code> on every write.
+            </p>
+            <textarea id="module-json-editor" class="code-editor" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- MCQ BANK -->
+      <section id="tab-quizzes" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>MCQ Quiz Bank</h1>
+          <div class="row">
+            <select id="quiz-module-filter" style="width:auto;"></select>
+            <input id="quiz-search" type="search" placeholder="Search question text..." style="width:220px;" />
+            <button id="btn-new-mcq" class="btn sm" type="button">+ New MCQ</button>
+            <button id="btn-ai-draft-mcq" class="btn sm primary" type="button">Draft MCQ with Gemini</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card" style="max-height:70vh;overflow-y:auto;">
+            <div id="quizzes-list"></div>
+          </div>
+          <div class="card stack">
+            <div class="row" style="justify-content:space-between;">
+              <h3 style="margin:0;">MCQ Editor</h3>
+              <div class="row">
+                <button id="btn-delete-mcq" class="btn sm danger" type="button">Delete</button>
+                <button id="btn-save-mcq" class="btn sm primary" type="button">Save MCQ</button>
+              </div>
+            </div>
+            <div class="row">
+              <div style="flex:1;"><label>ID</label><input id="mcq-id" /></div>
+              <div style="flex:1;"><label>Module ID</label><input id="mcq-module" placeholder="m01" /></div>
+              <div style="flex:1;"><label>Difficulty</label><input id="mcq-diff" placeholder="Applied / Debug / Interview" /></div>
+            </div>
+            <label>Question</label>
+            <textarea id="mcq-question" rows="3"></textarea>
+            <label>Option 0</label><input id="mcq-opt-0" />
+            <label>Option 1</label><input id="mcq-opt-1" />
+            <label>Option 2</label><input id="mcq-opt-2" />
+            <label>Option 3</label><input id="mcq-opt-3" />
+            <div class="row">
+              <div style="flex:1;">
+                <label>Correct Answer Index (0–3)</label>
+                <select id="mcq-ans"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+              </div>
+              <div style="flex:1;"><label>Tag</label><input id="mcq-tag" placeholder="Applied" /></div>
+            </div>
+            <label>Explanation</label>
+            <textarea id="mcq-explanation" rows="3"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ARENA & .SV LABS -->
+      <section id="tab-arena" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>Arena Quests &amp; .sv Labs</h1>
+          <div class="row">
+            <select id="arena-mode" style="width:auto;">
+              <option value="rtl">RTL Design Quests</option>
+              <option value="dv">DV &amp; Bug Hunt Quests</option>
+              <option value="lab-starter">Starter .sv Labs</option>
+              <option value="lab-solutions">Solution .sv Labs</option>
+            </select>
+            <button id="btn-new-arena-item" class="btn sm" type="button">+ Add New</button>
+            <button id="btn-save-arena-item" class="btn sm primary" type="button">Save Changes</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card" style="max-height:70vh;overflow-y:auto;">
+            <div id="arena-items-list"></div>
+          </div>
+          <div class="card stack">
+            <label id="arena-editor-label">Select a quest or .sv file to edit</label>
+            <input id="arena-filename-input" class="hidden" placeholder="lab13_new_module.sv" />
+            <textarea id="arena-editor" class="code-editor" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDY GUIDES & AI KB -->
+      <section id="tab-guides" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>Study Guides &amp; AI Tutor KB</h1>
+          <div class="row">
+            <button id="btn-new-guide" class="btn sm" type="button">+ New Study Guide</button>
+            <button id="btn-edit-aikb" class="btn sm" type="button">Edit AI Tutor KB</button>
+            <button id="btn-save-guide" class="btn sm primary" type="button">Save</button>
+          </div>
+        </div>
+        <div class="split-2">
+          <div class="card">
+            <h4 style="margin:0 0 10px;">Markdown Cheat Sheets</h4>
+            <div id="guides-list"></div>
+          </div>
+          <div class="card stack">
+            <div class="row">
+              <div style="flex:1;"><label>File (.md)</label><input id="guide-file" placeholder="09_new_guide.md" /></div>
+              <div style="flex:2;"><label>Title</label><input id="guide-title" placeholder="Guide title" /></div>
+            </div>
+            <label id="guide-editor-label">Markdown Content</label>
+            <textarea id="guide-editor" class="code-editor" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- AUDIT LOGS -->
+      <section id="tab-audit" class="tab-panel hidden">
+        <div class="topbar">
+          <h1>Admin Audit Logs</h1>
+          <button id="btn-reload-audit" class="btn sm" type="button">Refresh</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time (UTC)</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

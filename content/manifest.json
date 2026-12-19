@@ -1,0 +1,31 @@
+{
+  "name": "SystemV Extensive Course & Practice Content Pack",
+  "version": "2.0.0",
+  "target_platform": "sv.learnvlsi.in",
+  "pricing_tiers": {
+    "free_modules": [
+      "m01",
+      "m02"
+    ],
+    "semester_modules": [
+      "m03",
+      "m04",
+      "m05",
+      "m06",
+      "m07",
+      "m08"
+    ]
+  },
+  "stats": {
+    "modules": 8,
+    "lessons": 40,
+    "inline_checks": 120,
+    "total_mcqs_in_bank": 240,
+    "rtl_quests": 16,
+    "dv_bug_hunt_quests": 16,
+    "seeded_rtl_mutants": 32,
+    "sv_lab_files_total": 26,
+    "study_cheat_sheets": 9,
+    "waveform_presets": 5
+  }
+}

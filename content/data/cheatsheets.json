@@ -1,0 +1,50 @@
+{
+  "count": 9,
+  "sheets": [
+    {
+      "file": "study_guides/00_ieee_1800_event_scheduler_and_operators.md",
+      "title": "IEEE 1800-2023 Event Scheduler & Quick Reference",
+      "markdown": "# IEEE 1800-2023 Event Scheduling Regions & Operator Quick Reference\n\n## 1. Stratified Event Queue (Why Races Happen)\n1. **Preponed** \u2014 Concurrent SVA sampling & `clocking` block `input #1step` sampling (stable pre-edge values).\n2. **Active** \u2014 Blocking `=`, continuous `assign`, `$display`, RHS evaluation of `<=`, immediate `assert`.\n3. **Inactive** \u2014 `#0` delayed assignments (avoid in RTL!).\n4. **NBA (Non-Blocking Assignment)** \u2014 LHS updates of `<=` commit together (race-free flip-flops).\n5. **Observed** \u2014 Concurrent SVA property evaluation.\n6. **Reactive / Re-NBA** \u2014 `program` block & SVA action blocks (`else $error(...)`).\n7. **Postponed** \u2014 `$strobe`, `$monitor`, and deferred `assert final` reporting.\n\n## 2. Synthesis vs. Simulation Golden Rules\n- `always_comb`: Use blocking `=`, put safe defaults (`'0`) at the top, never infer accidental latches.\n- `always_ff`: Use non-blocking `<=`, reset all state registers cleanly, never mix `=` and `<=`.\n- `unique case`: Never pair with `default:` if you expect runtime no-match warnings (IEEE 1800 \u00a712.5.3).\n- `logic` vs `wire`: Use `logic` for single-driver RTL; use `wire` for tri-state `inout` or multi-driver nets."
+    },
+    {
+      "file": "study_guides/01_sv_types_and_arrays.md",
+      "title": "Module 1 Cheat Sheet: Data Types, Structs & Arrays",
+      "markdown": "# Module 1 \u2014 SV Data Types, Structs & Arrays\n- **4-State (`0,1,X,Z`, init `X`)**: `logic`, `wire`, `integer`, `time` \u2192 **Use `logic` for RTL.**\n- **2-State (`0,1`, init `0`)**: `bit`, `byte`, `shortint`, `int`, `longint` \u2192 **Use for TB counters & loops.**\n- **Packages**: Always `import pkg::*;` inside module headers\u2014never pollute `$unit`.\n- **Packed Struct**: First field = MSB, last field = LSB `[0]`. Contiguous vector (`$bits(t)`).\n- **Arrays**: Left of name = **packed**; right of name = **unpacked**.\n  - Queue `T q[$]` \u2192 FIFO (`push_back` / `pop_front`)\n  - Dynamic `T d[]` \u2192 Variable burst (`d = new[N]`)\n  - Associative `T m[addr_t]` \u2192 Sparse 4 GB Scoreboard memory (`m.exists(a)`)\n- **Signed Trap**: Any unsigned operand promotes the ENTIRE expression to unsigned!"
+    },
+    {
+      "file": "study_guides/02_procedural_rtl_and_fsm.md",
+      "title": "Module 2 Cheat Sheet: Procedural RTL, FSMs & CDC",
+      "markdown": "# Module 2 \u2014 Procedural Blocks, FSMs, FIFO & CDC\n- `always_comb` executes at `t=0`, descends into functions, and flags latches.\n- `always_ff @(posedge clk or negedge rst_n)` requires `<=` and async-assert / sync-deassert reset bridge.\n- `unique case` = parallel + full; `unique0 case` = parallel (0 match ok); `priority case` = priority encoder.\n- **2-Always FSM**: `always_ff` for `state <= next_state`; `always_comb` with `next_state = state;` default.\n- **Sync FIFO**: `(AW+1)`-bit pointers. Empty: `wr == rd`. Full: `(wr[AW] != rd[AW]) && (wr[AW-1:0] == rd[AW-1:0])`.\n- **CDC**: 2-FF synchronizer for 1-bit signals; Gray code (`bin ^ (bin >> 1)`) + 2-FF for Async FIFO pointers."
+    },
+    {
+      "file": "study_guides/03_interfaces_modports_clocking.md",
+      "title": "Module 3 Cheat Sheet: Interfaces, Modports & Clocking",
+      "markdown": "# Module 3 \u2014 Interfaces, Modports, Clocking & Virtual Interfaces\n- Parameterize bus interfaces: `interface apb3_if #(parameter int ADDR_W=16, DATA_W=32) (input logic pclk, preset_n);`\n- **Modports**: `master`, `slave`, `monitor` (all `input`!). Specify in module header (`apb3_if.slave bus`).\n- **Clocking Block**: Always declare `` `timescale 1ns/1ps ``. `default input #1step output #1ns;` drives with `<=`.\n- **Virtual Interface**: Bridges static hardware interface to dynamic OOP classes; parameter specializations must match.\n- **APB3**: Minimum 2 cycles (SETUP `psel & !penable` \u2192 ACCESS `psel & penable`, stalls while `!pready`)."
+    },
+    {
+      "file": "study_guides/04_sva_assertions.md",
+      "title": "Module 4 Cheat Sheet: SVA Operators & Protocol Patterns",
+      "markdown": "# Module 4 \u2014 SystemVerilog Assertions (SVA)\n- `a |-> b`: Overlapping (same posedge). `a |=> b`: Non-overlapping (`a |-> ##1 b`, next posedge).\n- `##[m:n]`: Bounded delay range. `[*m:n]`: Consecutive repeat. `[->n]`: Goto repeat. `[=n]`: Non-consecutive repeat.\n- Sampled functions: `$stable(x)`, `$rose(x)` (0/X/Z \u2192 1), `$fell(x)`, `$changed(x)`, `$past(x, N)`.\n- Always gate with `disable iff (!rst_n)`.\n- Defeat **vacuous passes** with `cover property` (`hit` vs `not hit`).\n- Attach non-invasively with `bind dut_mod chk_mod u_chk (.*);`.\n- Use **local variables** inside `property` for pipelined data-integrity checks."
+    },
+    {
+      "file": "study_guides/05_oop_and_ipc.md",
+      "title": "Module 5 Cheat Sheet: OOP, Polymorphism & Concurrency",
+      "markdown": "# Module 5 \u2014 OOP Verification & Concurrency\n- `t2 = t1` (handle alias) vs. `t2 = new t1` (shallow copy) vs. `t2 = t1.copy()` (deep copy).\n- Put `virtual` on the **base** class method for runtime polymorphism; use `$cast(child, base)` for safe downcasting.\n- `mailbox #(T) mb = new(depth)` (`0` = unbounded): blocking `put`/`get`, non-blocking `try_put`/`try_get`, non-destructive `peek`.\n- `semaphore s = new(keys)`: `get(1)` / `put(1)` for mutual exclusion.\n- `fork..join` (all), `join_any` (first + `disable fork` in wrapper), `join_none` (background \u2014 ALWAYS use `automatic int id = i;` in loops!)."
+    },
+    {
+      "file": "study_guides/06_constrained_random.md",
+      "title": "Module 6 Cheat Sheet: Constrained Randomization",
+      "markdown": "# Module 6 \u2014 Constrained Randomization\n- `rand` (with replacement) vs. `randc` (cyclic permutation, keep `<= 8` bits, no `dist`, no `solve..before`).\n- Always check `if (!obj.randomize()) $fatal(...)`\u2014failure leaves variables unchanged!\n- `dist`: `:=` = weight PER value in range; `:/` = weight DIVIDED across range.\n- `soft` constraints = overridable defaults; `solve A before B` = changes probability distribution only.\n- Compute deterministic CRCs/parity in `post_randomize()` (runs only on success).\n- Preserve random stability with `$urandom` and `obj.srandom(seed)`\u2014never legacy `$random`."
+    },
+    {
+      "file": "study_guides/07_functional_coverage.md",
+      "title": "Module 7 Cheat Sheet: Functional Coverage & Signoff",
+      "markdown": "# Module 7 \u2014 Functional Coverage & Signoff\n- Always instantiate `covergroup` with `new()` and set `option.per_instance = 1`.\n- `bins b = {[0:3]}` (1 bin) vs. `bins b[] = {[0:3]}` (4 bins) vs. `bins b[2] = {[0:3]}` (2 bins).\n- `ignore_bins` excludes from total/cross; `illegal_bins` triggers runtime error if hit; `iff (rst_n)` prevents false reset hits.\n- Transition bins: `(1 => 0)`, `(0[*3] => 1)`.\n- `cross cp1, cp2` with `binsof(...) && intersect {...}` to prune impossible corners.\n- Signoff = 0 assertion/scoreboard errors + ~100% functional coverage + reviewed code coverage."
+    },
+    {
+      "file": "study_guides/08_uvm_lite_and_interviews.md",
+      "title": "Module 8 Cheat Sheet: UVM-Lite & Top Interview Traps",
+      "markdown": "# Module 8 \u2014 UVM-Lite Architecture & Top DV Interview Traps\n- `uvm_object` (`new(name)`, `` `uvm_object_utils ``) vs. `uvm_component` (`new(name, parent)`, `` `uvm_component_utils ``).\n- Construct everything via `::type_id::create(...)` so Factory overrides (`set_type_override` BEFORE `super.build_phase`) work.\n- Sequence \u2194 Driver: `start_item(req)` \u2192 `req.randomize()` (late!) \u2192 `finish_item(req)` \u2194 `get_next_item(req)` \u2192 drive \u2192 `item_done()`.\n- Monitor \u2192 Scoreboard/Coverage: `uvm_analysis_port` (0..N subscribers) calling zero-time `write()` function.\n- Phases: `build_phase` (top-down) \u2192 `connect_phase` (bottom-up) \u2192 `run_phase` (parallel, MUST call `raise_objection`/`drop_objection` or sim ends at 0ns!).\n- Virtual Sequences coordinate multiple agent sequencers (e.g., APB + AXI) without tying them together."
+    }
+  ]
+}
